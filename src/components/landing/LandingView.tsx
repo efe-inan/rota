@@ -32,7 +32,7 @@ export function LandingView() {
       icon: Code2,
       title: dict.landing.proofWidgetTitle,
       body: dict.landing.proofWidgetBody,
-      metric: '4.5 KB gzip',
+      metric: '4.7 KB gzip',
     },
     {
       icon: KeyRound,
@@ -49,7 +49,7 @@ export function LandingView() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
+    <div className="min-h-screen flex flex-col overflow-x-clip bg-[var(--bg)] text-[var(--ink)]">
       {/* Top Navigation */}
       <header className="border-b border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur-xs">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 lg:px-6">
@@ -85,7 +85,7 @@ export function LandingView() {
         {/* Hero */}
         <section className="mx-auto max-w-6xl px-4 pt-14 pb-16 lg:px-6 lg:pt-20 lg:pb-20">
           <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-6 space-y-6">
+            <div className="min-w-0 lg:col-span-6 space-y-6">
               <p className="inline-flex items-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--ink-secondary)]">
                 {dict.landing.kicker}
               </p>
@@ -118,9 +118,9 @@ export function LandingView() {
             </div>
 
             {/* Crisp Product UI Preview */}
-            <div className="lg:col-span-6">
+            <div className="min-w-0 lg:col-span-6">
               <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-sm">
-                <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-muted)]/70 px-4 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-muted)]/70 px-4 py-2.5">
                   <div className="flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-strong)]" />
                     <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-strong)]" />
@@ -182,8 +182,8 @@ export function LandingView() {
                     ))}
                   </div>
 
-                  <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5">
-                    <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5">
+                    <div className="min-w-0 space-y-0.5">
                       <p className="text-xs font-medium text-[var(--ink)]">
                         {dict.landing.previewWidgetTitle}
                       </p>

@@ -31,13 +31,19 @@ export async function GET(request: Request) {
     .order('vote_count', { ascending: false })
     .limit(limit);
 
-  if (status && ['open', 'planned', 'in_progress', 'shipped', 'closed'].includes(status)) {
+  if (status) {
+    if (!['open', 'planned', 'in_progress', 'shipped', 'closed'].includes(status)) {
+      return NextResponse.json(
+        { error: 'Invalid status filter.' },
+        { status: 400, headers: auth.headers },
+      );
+    }
     query = query.eq('status', status);
   }
 
   const { data, error } = await query;
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500, headers: auth.headers });
+    return NextResponse.json({ error: 'Failed to load feedback.' }, { status: 500, headers: auth.headers });
   }
   return NextResponse.json({ data: data ?? [] }, { headers: auth.headers });
 }
@@ -73,7 +79,7 @@ export async function POST(request: Request) {
 
   if (error || !created) {
     return NextResponse.json(
-      { error: error?.message || 'Failed to create feedback.' },
+      { error: 'Failed to create feedback.' },
       { status: 500, headers: auth.headers },
     );
   }

@@ -4,6 +4,7 @@ export type Permission =
   | 'feedback:triage'
   | 'changelog:publish'
   | 'widget:manage'
+  | 'settings:manage'
   | 'apikeys:manage'
   | 'webhooks:manage'
   | 'invites:manage'
@@ -16,6 +17,7 @@ const ROLE_PERMISSIONS: Record<WorkspaceRole, ReadonlySet<Permission>> = {
     'feedback:triage',
     'changelog:publish',
     'widget:manage',
+    'settings:manage',
     'apikeys:manage',
     'webhooks:manage',
     'invites:manage',
@@ -24,6 +26,7 @@ const ROLE_PERMISSIONS: Record<WorkspaceRole, ReadonlySet<Permission>> = {
     'feedback:triage',
     'changelog:publish',
     'widget:manage',
+    'settings:manage',
     'apikeys:manage',
     'webhooks:manage',
     'invites:manage',
@@ -46,15 +49,12 @@ export function canPerform(
 
 export function canChangeRole(
   actorRole: WorkspaceRole,
-  targetCurrentRole: WorkspaceRole,
+  _targetCurrentRole: WorkspaceRole,
   targetNextRole: WorkspaceRole,
   opts?: { isDemoWorkspace?: boolean; targetIsDemoOwner?: boolean },
 ): boolean {
   if (actorRole !== 'owner') return false;
-  if (opts?.isDemoWorkspace && opts?.targetIsDemoOwner && targetNextRole !== 'owner') {
-    return false;
-  }
-  if (targetCurrentRole === 'owner' && targetNextRole !== 'owner' && opts?.targetIsDemoOwner) {
+  if (opts?.targetIsDemoOwner && targetNextRole !== 'owner') {
     return false;
   }
   return true;

@@ -33,13 +33,21 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
-  const isProtected = pathname.startsWith('/app') || pathname.startsWith('/onboarding');
+  const isProtected =
+    pathname === '/app' ||
+    pathname.startsWith('/app/') ||
+    pathname === '/onboarding' ||
+    pathname.startsWith('/onboarding/');
 
   if (isProtected && !user) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = '/login';
     loginUrl.searchParams.set('next', pathname + request.nextUrl.search);
-    return NextResponse.redirect(loginUrl);
+    const redirectResponse = NextResponse.redirect(loginUrl);
+    for (const cookie of supabaseResponse.cookies.getAll()) {
+      redirectResponse.cookies.set(cookie);
+    }
+    return redirectResponse;
   }
 
   return supabaseResponse;

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
+  createPinnedLookup,
   deliverWebhook,
   generateWebhookSecret,
   isPrivateOrReservedIp,
@@ -149,5 +150,32 @@ describe('SSRF protection', () => {
 
     expect(result.ok).toBe(false);
     expect(result.statusCode).toBeNull();
+  });
+
+  it('supports both single-address and all:true (Node 20+ autoSelectFamily) pinned lookups', () => {
+    const lookup = createPinnedLookup({ address: '93.184.216.34', family: 4 });
+
+    let singleRes: unknown = null;
+    lookup(
+      'hooks.example.com',
+      {},
+      (err: NodeJS.ErrnoException | null, address: string | { address: string; family: number }[], family?: number) => {
+        singleRes = { err, address, family };
+      },
+    );
+    expect(singleRes).toEqual({ err: null, address: '93.184.216.34', family: 4 });
+
+    let allRes: unknown = null;
+    lookup(
+      'hooks.example.com',
+      { all: true },
+      (err: NodeJS.ErrnoException | null, addresses: string | { address: string; family: number }[]) => {
+        allRes = { err, addresses };
+      },
+    );
+    expect(allRes).toEqual({
+      err: null,
+      addresses: [{ address: '93.184.216.34', family: 4 }],
+    });
   });
 });

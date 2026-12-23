@@ -71,7 +71,7 @@ export default async function InvitePage({
         </div>
       </header>
 
-      <main className="mx-auto my-8 w-full max-w-md rounded-xl border border-[var(--border)] bg-[var(--surface)] p-7 shadow-xs">
+      <main id="main-content" tabIndex={-1} className="mx-auto my-8 w-full max-w-md rounded-xl border border-[var(--border)] bg-[var(--surface)] p-7 shadow-xs focus:outline-none">
         <h1 className="text-xl font-semibold">{dict.auth.inviteTitle}</h1>
 
         {isInvalid ? (

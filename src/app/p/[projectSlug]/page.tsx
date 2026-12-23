@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';
@@ -10,18 +11,23 @@ import {
 } from '@/lib/security/voter-cookie';
 import { PublicPortal } from '@/components/portal/PublicPortal';
 
+const getPublicProject = cache(async (projectSlug: string) => {
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from('projects')
+    .select('id, workspace_id, name, slug')
+    .eq('slug', projectSlug)
+    .maybeSingle();
+  return data;
+});
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ projectSlug: string }>;
 }): Promise<Metadata> {
   const { projectSlug } = await params;
-  const admin = createAdminClient();
-  const { data: project } = await admin
-    .from('projects')
-    .select('name, slug')
-    .eq('slug', projectSlug)
-    .maybeSingle();
+  const project = await getPublicProject(projectSlug);
 
   if (!project) {
     return { title: 'Portal not found', robots: { index: false, follow: false } };
@@ -47,11 +53,7 @@ export default async function PublicPortalPage({
   const { projectSlug } = await params;
   const admin = createAdminClient();
 
-  const { data: project } = await admin
-    .from('projects')
-    .select('id, workspace_id, name, slug')
-    .eq('slug', projectSlug)
-    .maybeSingle();
+  const project = await getPublicProject(projectSlug);
 
   if (!project) {
     notFound();
@@ -89,7 +91,8 @@ export default async function PublicPortalPage({
       .from('feedback_comments')
       .select('id, feedback_id, author_user_id, body, is_official, created_at')
       .in('feedback_id', feedbackIds)
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: true })
+      .limit(500);
 
     const authorIds = Array.from(new Set((rawComments ?? []).map((c) => c.author_user_id)));
     const profileMap = new Map<string, string>();
@@ -124,10 +127,15 @@ export default async function PublicPortalPage({
       initialVotedIds = (votes ?? []).map((v) => v.feedback_id);
     } else {
       const cookieStore = await cookies();
-      const voterHash = verifySignedVoterToken(
-        cookieStore.get(VOTER_COOKIE_NAME)?.value,
-        getVoterSecret(),
-      );
+      let voterHash: string | null = null;
+      try {
+        voterHash = verifySignedVoterToken(
+          cookieStore.get(VOTER_COOKIE_NAME)?.value,
+          getVoterSecret(),
+        );
+      } catch {
+        voterHash = null;
+      }
       if (voterHash) {
         const { data: votes } = await admin
           .from('feedback_votes')

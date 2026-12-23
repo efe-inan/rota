@@ -90,9 +90,44 @@ test.describe('Rota E2E', () => {
     await expect(page.getByText('changelog.published').first()).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('200').first()).toBeVisible();
 
+    // Create a scoped API key and verify /api/v1/feedback returns 200 (guards against PGRST201)
+    await page.getByRole('button', { name: 'API Keys' }).click();
+    await page.getByLabel('Key name').fill(`E2E Key ${stamp}`);
+    await page.getByRole('button', { name: 'Create API key' }).click();
+    const keyDialog = page.getByRole('dialog');
+    await expect(keyDialog).toBeVisible({ timeout: 10000 });
+    const plaintextKey = (await keyDialog.locator('code').innerText()).trim();
+    const apiRes = await page.request.get('/api/v1/feedback', {
+      headers: { Authorization: `Bearer ${plaintextKey}` },
+    });
+    expect(apiRes.status()).toBe(200);
+    await page.keyboard.press('Escape');
+
     // Reset demo workspace so database stays clean
     const resetRes = await page.request.post('/api/demo/reset');
     expect(resetRes.ok()).toBe(true);
+  });
+
+  test('mobile landing fits 375px, /app/[slug] redirects, and unknown portal returns 404', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(overflow).toBe(false);
+
+    const missingPortalRes = await page.request.get('/p/does-not-exist-xyz');
+    expect(missingPortalRes.status()).toBe(404);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await page.getByRole('button', { name: /Try Live Demo/i }).first().click();
+    await page.waitForURL('**/app/acme-cloud/feedback', { timeout: 25000 });
+
+    await page.goto('/app/acme-cloud');
+    await page.waitForURL('**/app/acme-cloud/feedback', { timeout: 10000 });
   });
 
   test('playground CSS stress test isolates Shadow DOM widget and submits feedback to portal', async ({

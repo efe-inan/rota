@@ -2,7 +2,7 @@
 
 **Rota** is a bilingual (**TR / EN**) multi-tenant B2B product feedback, public roadmap, and changelog SaaS built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, and **Supabase (PostgreSQL 17 + Auth + RLS)**.
 
-It ships with a standalone, zero-React **Shadow DOM embed widget (`4.6 KB` gzipped)**, **SHA-256 hashed scoped API keys**, **SSRF-safe HMAC-SHA256 outgoing webhooks**, a **1-click live demo workspace**, and automated **Vitest + real-PostgreSQL RLS + Playwright E2E** test suites.
+It ships with a standalone, zero-React **Shadow DOM embed widget (`4.7 KB` gzipped)**, **SHA-256 hashed scoped API keys**, **SSRF-safe HMAC-SHA256 outgoing webhooks**, a **1-click live demo workspace**, and automated **Vitest + real-PostgreSQL RLS + Playwright E2E** test suites.
 
 ---
 
@@ -11,7 +11,7 @@ It ships with a standalone, zero-React **Shadow DOM embed widget (`4.6 KB` gzipp
 | Pillar | Implementation |
 | --- | --- |
 | **Multi-Tenant RLS & RBAC** | 13 PostgreSQL 17 tables with Row-Level Security enabled everywhere. `owner` / `admin` / `member` policies use non-exposed `private.*` `SECURITY DEFINER` helpers, `(select auth.uid())` initPlan caching, explicit `TO anon` / `TO authenticated` clauses, and `USING + WITH CHECK` on all `UPDATE`s. |
-| **Standalone Shadow DOM SDK** | Pure TypeScript compiled with `esbuild` into `public/widget.js` (**12,219 bytes raw / 4,628 bytes gzipped**, CI-enforced `<= 15 KB`). Mounts inside an open Shadow Root with `:host { all: initial; }`, zero React runtime, inline `en`/`tr` dictionaries, CORS `allowed_origins` enforcement, and Postgres rate limiting. |
+| **Standalone Shadow DOM SDK** | Pure TypeScript compiled with `esbuild` into `public/widget.js` (**12,529 bytes raw / 4,735 bytes gzipped**, CI-enforced `<= 15 KB`). Mounts inside an open Shadow Root with `:host { all: initial; }`, zero React runtime, inline `en`/`tr` dictionaries, CORS `allowed_origins` enforcement, and Postgres rate limiting. |
 | **Scoped REST API Keys** | `rota_live_*` bearer tokens are hashed with SHA-256 before storage, displayed strictly once at creation, checked per scope (`feedback:read`, `feedback:write`, `changelog:read`, `changelog:write`), and rate-limited (`60 req/min`) via an atomic `service_role`-only PostgreSQL RPC. |
 | **SSRF-Safe HMAC Webhooks** | Outbound deliveries sign raw JSON payloads with `X-Rota-Signature: t=...,v1=...` (HMAC-SHA256), enforce `https://`, resolve DNS and block IPv4 private/loopback/link-local/metadata (`169.254.169.254`), IPv6 local, and IPv4-mapped IPv6 (`::ffff:127.0.0.1`), disable redirects (`redirect: 'error'`), log responses (capped at 1 KB), and support manual retry. |
 | **Zero-Friction Evaluation** | **1-Click Live Demo** signs into a seeded `Acme Cloud` workspace with a built-in HMAC-verifying webhook sink (`/api/demo/webhook-sink`) and reset button. `/playground` embeds the real `/widget.js` inside a simulated SaaS site with a live **CSS Stress Test** toggle proving Shadow DOM isolation. |
@@ -22,7 +22,7 @@ It ships with a standalone, zero-React **Shadow DOM embed widget (`4.6 KB` gzipp
 ## Architecture Overview
 
 ```text
-Host SaaS Site ──<script src="/widget.js">──► Shadow DOM (#rota-widget-root, 4.6 KB gzip)
+Host SaaS Site ──<script src="/widget.js">──► Shadow DOM (#rota-widget-root, 4.7 KB gzip)
                                                   │ CORS allowlist + rate limit
                                                   ▼
 Next.js 16 App Router (Server Actions + Route Handlers + Proxy)
@@ -59,7 +59,7 @@ Supabase PostgreSQL 17 (RLS + private.workspace_role + atomic vote trigger + rat
    ```bash
    npm install
    ```
-2. Copy `.env.example` to `.env.local` and configure your Supabase project URL, publishable/anon key, service role key, `DEMO_USER_PASSWORD`, `VOTER_COOKIE_SECRET`, and `IP_HASH_SALT`.
+2. Copy `.env.example` to `.env.local` and configure `NEXT_PUBLIC_APP_URL`, your Supabase project URL, publishable/anon key, service role key, `DEMO_USER_PASSWORD`, `VOTER_COOKIE_SECRET`, and `IP_HASH_SALT`.
 3. Disable **Confirm email** in Supabase **Authentication → Providers → Email** so `/signup` establishes a session immediately without paid SMTP.
 4. Apply the database migrations in order to your Supabase database:
    - `supabase/migrations/20261223000100_init_schema.sql`

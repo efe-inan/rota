@@ -4,6 +4,11 @@ import { useEffect, useRef } from 'react';
 
 export function useDialogA11y(open: boolean, onClose: () => void) {
   const triggerRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -12,7 +17,7 @@ export function useDialogA11y(open: boolean, onClose: () => void) {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
       }
     }
 
@@ -21,5 +26,5 @@ export function useDialogA11y(open: boolean, onClose: () => void) {
       document.removeEventListener('keydown', handleKeyDown);
       triggerRef.current?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 }

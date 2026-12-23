@@ -56,7 +56,9 @@ export function PlaygroundHost({ projectKey }: { projectKey: string }) {
     style.id = styleId;
     style.textContent = `
       .host-stress-scope,
-      .host-stress-scope * {
+      .host-stress-scope *,
+      #rota-widget-root,
+      #rota-widget-root * {
         color: #dc2626 !important;
         font-family: "Comic Sans MS", cursive !important;
         border-radius: 0 !important;
@@ -83,10 +85,10 @@ export function PlaygroundHost({ projectKey }: { projectKey: string }) {
               {dict.playground.backHome}
             </Link>
             <span className="text-[var(--border-strong)]">|</span>
-            <span className="inline-flex items-center gap-2 text-sm font-semibold">
+            <h1 className="inline-flex items-center gap-2 text-sm font-semibold">
               <LogoMark className="h-5 w-5" />
               {dict.playground.title}
-            </span>
+            </h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -103,7 +105,7 @@ export function PlaygroundHost({ projectKey }: { projectKey: string }) {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 lg:grid-cols-12">
+      <main id="main-content" tabIndex={-1} className="mx-auto grid max-w-6xl gap-6 px-4 py-8 focus:outline-none lg:grid-cols-12">
         {/* Live Widget Controls */}
         <aside className="lg:col-span-4 space-y-4">
           <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
@@ -197,12 +199,12 @@ export function PlaygroundHost({ projectKey }: { projectKey: string }) {
           </span>
 
           <div className="space-y-2">
-            <h1
+            <h2
               data-testid="host-heading"
               className="text-3xl font-semibold tracking-tight text-[var(--ink)]"
             >
               {dict.playground.mockHostHeading}
-            </h1>
+            </h2>
             <p className="max-w-2xl text-sm leading-relaxed text-[var(--ink-secondary)]">
               {dict.playground.mockHostBody}
             </p>

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { buildWidgetCorsHeaders, isOriginAllowed } from '@/lib/security/cors';
 import { getAppOrigin } from '@/lib/http/origin';
+import { buildRateLimitHeaders, extractClientIp, hashIp } from '@/lib/security/rate-limit';
 
 export async function OPTIONS(request: Request) {
   const origin = request.headers.get('origin');
@@ -48,6 +49,29 @@ export async function GET(request: Request) {
     );
   }
 
+  const ipHash = hashIp(extractClientIp(request.headers), process.env.IP_HASH_SALT || 'rota-ip');
+  const { data: rl, error: rlErr } = await admin.rpc('consume_rate_limit', {
+    p_key: `widget-boot:${ipHash}`,
+    p_limit: 120,
+    p_window_seconds: 60,
+  });
+  if (rlErr) {
+    return NextResponse.json(
+      { error: 'Rate limit service unavailable.' },
+      { status: 503, headers: corsHeaders },
+    );
+  }
+  const rlRow = rl?.[0];
+  const rlHeaders = rlRow
+    ? buildRateLimitHeaders({ limit: 120, remaining: rlRow.remaining, resetAt: rlRow.reset_at })
+    : {};
+  if (rlRow && !rlRow.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests.' },
+      { status: 429, headers: { ...corsHeaders, ...rlHeaders } },
+    );
+  }
+
   const { data: changelog } = await admin
     .from('changelog_entries')
     .select('id, title, version, label, published_at')
@@ -68,6 +92,7 @@ export async function GET(request: Request) {
     {
       headers: {
         ...corsHeaders,
+        ...rlHeaders,
         'Cache-Control': 'private, no-store',
       },
     },

@@ -1,7 +1,6 @@
 'use client';
 
 export default function WorkspaceError({
-  error,
   reset,
 }: {
   error: Error & { digest?: string };
@@ -12,7 +11,9 @@ export default function WorkspaceError({
       <h2 className="text-base font-semibold text-[var(--danger-ink)]">
         Something went wrong loading this view
       </h2>
-      <p className="text-xs text-[var(--danger)]">{error.message || 'Unexpected error'}</p>
+      <p className="text-xs text-[var(--danger)]">
+        Please try again. If the problem persists, refresh the page.
+      </p>
       <button
         type="button"
         onClick={reset}

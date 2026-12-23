@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '@/i18n/provider';
 import { useTheme } from '@/components/theme/ThemeProvider';
+import { useDialogA11y } from '@/components/shared/useDialogA11y';
 
 export interface PaletteFeedbackItem {
   id: string;
@@ -67,6 +68,7 @@ function CommandPaletteDialog({
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  useDialogA11y(true, onClose);
 
   useEffect(() => {
     const timer = setTimeout(() => inputRef.current?.focus(), 10);

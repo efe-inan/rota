@@ -86,9 +86,9 @@ export async function POST(request: Request) {
     {
       comment: {
         ...comment,
-        author_name: profile?.full_name || user.email || 'User',
+        author_name: profile?.full_name || (isOfficial ? 'Team Member' : 'User'),
       },
     },
-    { status: 201 },
+    { status: 201, headers: rlHeaders },
   );
 }

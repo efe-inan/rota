@@ -33,6 +33,15 @@ export async function createWorkspaceAction(input: {
   }
 
   const admin = createAdminClient();
+  const { data: profile } = await admin
+    .from('profiles')
+    .select('is_demo')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (profile?.is_demo) {
+    return { ok: false, error: 'Demo accounts cannot create new workspaces.' };
+  }
+
   const slug = parsed.data.workspaceSlug;
 
   const [{ data: existingWs }, { data: existingProj }] = await Promise.all([
@@ -51,7 +60,7 @@ export async function createWorkspaceAction(input: {
     .single();
 
   if (wsErr || !ws) {
-    return { ok: false, error: wsErr?.message || 'Could not create workspace.' };
+    return { ok: false, error: 'Could not create workspace.' };
   }
 
   const { error: memberErr } = await admin.from('workspace_members').insert({
@@ -62,7 +71,7 @@ export async function createWorkspaceAction(input: {
 
   if (memberErr) {
     await admin.from('workspaces').delete().eq('id', ws.id);
-    return { ok: false, error: memberErr.message };
+    return { ok: false, error: 'Could not initialize workspace membership.' };
   }
 
   const publicKey = `proj_pub_${randomBytes(12).toString('base64url')}`;
@@ -76,7 +85,7 @@ export async function createWorkspaceAction(input: {
 
   if (projErr) {
     await admin.from('workspaces').delete().eq('id', ws.id);
-    return { ok: false, error: projErr.message };
+    return { ok: false, error: 'Could not create workspace project.' };
   }
 
   return { ok: true, redirectTo: `/app/${ws.slug}/feedback` };

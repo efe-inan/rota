@@ -32,11 +32,6 @@ export function ChangelogStudio({
 }) {
   const { locale, dict } = useI18n();
   const [entries, setEntries] = useState(initialEntries);
-  const [prevInitialEntries, setPrevInitialEntries] = useState(initialEntries);
-  if (prevInitialEntries !== initialEntries) {
-    setPrevInitialEntries(initialEntries);
-    setEntries(initialEntries);
-  }
   const [selectedId, setSelectedId] = useState<string | null>(initialEntries[0]?.id ?? null);
   const [isNew, setIsNew] = useState(initialEntries.length === 0);
 
@@ -48,6 +43,20 @@ export function ChangelogStudio({
     (active?.label as (typeof LABELS)[number]) ?? 'new',
   );
   const [bodyMd, setBodyMd] = useState(active?.body_md ?? '');
+  const [prevInitialEntries, setPrevInitialEntries] = useState(initialEntries);
+  if (prevInitialEntries !== initialEntries) {
+    setPrevInitialEntries(initialEntries);
+    setEntries(initialEntries);
+    if (selectedId && !initialEntries.some((e) => e.id === selectedId)) {
+      const next = initialEntries[0] ?? null;
+      setSelectedId(next?.id ?? null);
+      setIsNew(!next);
+      setTitle(next?.title ?? '');
+      setVersion(next?.version ?? '');
+      setLabel((next?.label as (typeof LABELS)[number]) ?? 'new');
+      setBodyMd(next?.body_md ?? '');
+    }
+  }
   const [tab, setTab] = useState<'write' | 'preview'>('write');
   const [previewHtml, setPreviewHtml] = useState('');
   const [previewLoading, setPreviewLoading] = useState(false);

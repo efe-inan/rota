@@ -55,6 +55,7 @@ interface PortalChangelog {
 }
 
 const CATEGORIES = ['feature', 'bug', 'improvement', 'integration'] as const;
+const STATUS_FILTERS = ['open', 'planned', 'in_progress', 'shipped', 'closed'] as const;
 const ROADMAP_COLS = ['planned', 'in_progress', 'shipped'] as const;
 
 export function PublicPortal({
@@ -90,10 +91,11 @@ export function PublicPortal({
   }
   const [votedIds, setVotedIds] = useState<Set<string>>(() => new Set(initialVotedIds));
   const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [sortBy, setSortBy] = useState<'votes' | 'newest'>('votes');
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [commentBody, setCommentBody] = useState('');
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [postingComment, setPostingComment] = useState(false);
 
   const [submitOpen, setSubmitOpen] = useState(false);
@@ -118,6 +120,7 @@ export function PublicPortal({
     const q = query.trim().toLowerCase();
     return items
       .filter((item) => {
+        if (statusFilter !== 'all' && item.status !== statusFilter) return false;
         if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
         if (q && !item.title.toLowerCase().includes(q) && !item.description.toLowerCase().includes(q)) {
           return false;
@@ -129,7 +132,7 @@ export function PublicPortal({
           ? b.vote_count - a.vote_count || b.created_at.localeCompare(a.created_at)
           : b.created_at.localeCompare(a.created_at),
       );
-  }, [categoryFilter, items, query, sortBy]);
+  }, [categoryFilter, items, query, sortBy, statusFilter]);
 
   async function toggleVote(feedbackId: string) {
     if (votingInFlight.current.has(feedbackId)) return;
@@ -215,13 +218,14 @@ export function PublicPortal({
   }
 
   async function handlePostComment(feedbackId: string) {
-    if (!commentBody.trim()) return;
+    const draft = (commentDrafts[feedbackId] ?? '').trim();
+    if (!draft) return;
     setPostingComment(true);
     try {
       const res = await fetch('/api/portal/comments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ feedbackId, body: commentBody.trim() }),
+        body: JSON.stringify({ feedbackId, body: draft }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -229,7 +233,7 @@ export function PublicPortal({
         return;
       }
       setComments((prev) => [...prev, data.comment]);
-      setCommentBody('');
+      setCommentDrafts((prev) => ({ ...prev, [feedbackId]: '' }));
     } catch {
       notify(dict.common.errorGeneric);
     } finally {
@@ -251,9 +255,9 @@ export function PublicPortal({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <LogoMark className="h-6 w-6" />
-              <span className="text-base font-semibold tracking-tight text-[var(--ink)]">
+              <h1 className="text-base font-semibold tracking-tight text-[var(--ink)]">
                 {project.name}
-              </span>
+              </h1>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <ThemeToggle />
@@ -313,6 +317,21 @@ export function PublicPortal({
                   className="w-full rounded-lg border border-[var(--border)] bg-[var(--input-bg)] py-2 pr-3 pl-9 text-sm text-[var(--ink)]"
                 />
               </div>
+              <select
+                aria-label={dict.feedback.filterStatus}
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="rounded-lg border border-[var(--border)] bg-[var(--input-bg)] px-2.5 py-2 text-xs font-medium text-[var(--ink)]"
+              >
+                <option value="all">
+                  {dict.common.status}: {dict.common.all}
+                </option>
+                {STATUS_FILTERS.map((s) => (
+                  <option key={s} value={s}>
+                    {dict.status[s]}
+                  </option>
+                ))}
+              </select>
               <select
                 aria-label={dict.feedback.filterCategory}
                 value={categoryFilter}
@@ -436,15 +455,20 @@ export function PublicPortal({
                                 <div className="flex flex-col gap-2 pt-1 sm:flex-row">
                                   <input
                                     type="text"
-                                    value={commentBody}
-                                    onChange={(e) => setCommentBody(e.target.value)}
+                                    value={commentDrafts[item.id] ?? ''}
+                                    onChange={(e) =>
+                                      setCommentDrafts((prev) => ({
+                                        ...prev,
+                                        [item.id]: e.target.value,
+                                      }))
+                                    }
                                     aria-label={dict.feedback.commentPlaceholder}
                                     placeholder={dict.feedback.commentPlaceholder}
                                     className="flex-1 rounded-md border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 py-1.5 text-xs text-[var(--ink)]"
                                   />
                                   <button
                                     type="button"
-                                    disabled={postingComment || !commentBody.trim()}
+                                    disabled={postingComment || !(commentDrafts[item.id] ?? '').trim()}
                                     onClick={() => void handlePostComment(item.id)}
                                     className="inline-flex items-center gap-1 rounded-md bg-[var(--btn-primary-bg)] px-3 py-1.5 text-xs font-medium text-[var(--btn-primary-ink)] disabled:opacity-50 cursor-pointer"
                                   >
@@ -595,7 +619,7 @@ export function PublicPortal({
             aria-modal="true"
             aria-label={dict.portal.submitFeedback}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-6 shadow-xl"
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto overscroll-contain rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-6 shadow-xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold">{dict.portal.submitFeedback}</h2>

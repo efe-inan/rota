@@ -23,7 +23,7 @@ export async function updateGeneralSettingsAction(
   input: { workspaceName: string; projectName: string; projectSlug: string },
 ) {
   const ctx = await getWorkspaceContext(workspaceSlug);
-  if (!canPerform(ctx.role, 'widget:manage')) {
+  if (!canPerform(ctx.role, 'settings:manage')) {
     return { ok: false as const, error: 'Unauthorized' };
   }
 
@@ -68,6 +68,7 @@ export async function updateGeneralSettingsAction(
   if (projErr) return { ok: false as const, error: projErr.message };
 
   revalidatePath(`/app/${workspaceSlug}/settings`);
+  revalidatePath(`/p/${ctx.project.slug}`);
   revalidatePath(`/p/${nextSlug}`);
   return { ok: true as const, projectSlug: nextSlug };
 }
@@ -179,6 +180,18 @@ export async function updateMemberRoleAction(
       ok: false as const,
       error: ctx.workspace.is_demo ? 'DEMO_OWNER_LOCKED' : 'Unauthorized',
     };
+  }
+
+  // Prevent demoting the sole remaining owner of a workspace
+  if (target.role === 'owner' && nextRole !== 'owner') {
+    const { count: ownerCount } = await admin
+      .from('workspace_members')
+      .select('user_id', { count: 'exact', head: true })
+      .eq('workspace_id', ctx.workspace.id)
+      .eq('role', 'owner');
+    if ((ownerCount ?? 0) <= 1) {
+      return { ok: false as const, error: 'Workspace must keep at least one owner.' };
+    }
   }
 
   const supabase = await createServerSupabaseClient();

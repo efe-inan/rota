@@ -67,9 +67,13 @@ function mount() {
   }
 
   let apiBase = script?.getAttribute('data-api-base') || '';
+  if (apiBase && !/^https?:\/\//i.test(apiBase)) {
+    apiBase = '';
+  }
   if (!apiBase && script?.src) {
     try {
-      apiBase = new URL(script.src).origin;
+      const parsed = new URL(script.src);
+      apiBase = /^https?:$/i.test(parsed.protocol) ? parsed.origin : window.location.origin;
     } catch {
       apiBase = window.location.origin;
     }
@@ -181,12 +185,14 @@ function mount() {
     const closeBtn = shadow.getElementById('rota-close');
     launchBtn?.addEventListener('click', () => {
       isOpen = !isOpen;
+      statusMsg = null;
       if (isOpen && !loaded) void fetchBootstrap();
       render();
       if (isOpen) shadow.getElementById('rota-t')?.focus();
     });
     closeBtn?.addEventListener('click', () => {
       isOpen = false;
+      statusMsg = null;
       render();
       (shadow.getElementById('rota-launch') as HTMLElement | null)?.focus();
     });
@@ -194,6 +200,7 @@ function mount() {
     shadow.querySelectorAll('[data-tab]').forEach((el) => {
       el.addEventListener('click', () => {
         activeTab = el.getAttribute('data-tab') === 'changelog' ? 'changelog' : 'feedback';
+        statusMsg = null;
         render();
       });
     });
@@ -267,9 +274,17 @@ function mount() {
       } else {
         const tVal = (shadow.getElementById('rota-t') as HTMLInputElement | null)?.value ?? '';
         const dVal = (shadow.getElementById('rota-d') as HTMLTextAreaElement | null)?.value ?? '';
+        const cVal = (shadow.getElementById('rota-c') as HTMLSelectElement | null)?.value ?? '';
+        const eVal = (shadow.getElementById('rota-e') as HTMLInputElement | null)?.value ?? '';
         render();
-        if (tVal) (shadow.getElementById('rota-t') as HTMLInputElement | null)!.value = tVal;
-        if (dVal) (shadow.getElementById('rota-d') as HTMLTextAreaElement | null)!.value = dVal;
+        const tEl = shadow.getElementById('rota-t') as HTMLInputElement | null;
+        const dEl = shadow.getElementById('rota-d') as HTMLTextAreaElement | null;
+        const cEl = shadow.getElementById('rota-c') as HTMLSelectElement | null;
+        const eEl = shadow.getElementById('rota-e') as HTMLInputElement | null;
+        if (tVal && tEl) tEl.value = tVal;
+        if (dVal && dEl) dEl.value = dVal;
+        if (cVal && cEl) cEl.value = cVal;
+        if (eVal && eEl) eEl.value = eVal;
       }
     } catch {
       // silent fallback keeps launcher functional

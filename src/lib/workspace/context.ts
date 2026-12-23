@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { createServerSupabaseClient, getAuthenticatedUser } from '@/lib/supabase/server';
 import type { WorkspaceRole } from '@/lib/security/rbac';
@@ -25,7 +26,7 @@ export interface ProjectSummary {
   allowed_origins: string[];
 }
 
-export async function getWorkspaceContext(workspaceSlug: string): Promise<{
+export const getWorkspaceContext = cache(async function getWorkspaceContext(workspaceSlug: string): Promise<{
   user: { id: string; email: string | null; fullName: string | null };
   workspace: WorkspaceSummary;
   project: ProjectSummary;
@@ -66,23 +67,24 @@ export async function getWorkspaceContext(workspaceSlug: string): Promise<{
     notFound();
   }
 
-  const { data: project } = await supabase
-    .from('projects')
-    .select('id, workspace_id, name, slug, public_key, widget_config, allowed_origins')
-    .eq('workspace_id', current.id)
-    .order('created_at', { ascending: true })
-    .limit(1)
-    .maybeSingle();
+  const [{ data: project }, { data: profile }] = await Promise.all([
+    supabase
+      .from('projects')
+      .select('id, workspace_id, name, slug, public_key, widget_config, allowed_origins')
+      .eq('workspace_id', current.id)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('profiles')
+      .select('full_name')
+      .eq('id', user.id)
+      .maybeSingle(),
+  ]);
 
   if (!project) {
     notFound();
   }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('full_name')
-    .eq('id', user.id)
-    .maybeSingle();
 
   return {
     user: {
@@ -98,4 +100,4 @@ export async function getWorkspaceContext(workspaceSlug: string): Promise<{
     role: current.role,
     workspaces,
   };
-}
+});

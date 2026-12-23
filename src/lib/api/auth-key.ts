@@ -37,11 +37,21 @@ export async function authenticateApiRequest(
   const admin = createAdminClient();
   const hash = hashApiKey(token);
 
-  const { data: apiKey } = await admin
+  const { data: apiKey, error: apiKeyErr } = await admin
     .from('api_keys')
-    .select('id, workspace_id, project_id, scopes, revoked_at, projects!inner ( workspace_id )')
+    .select('id, workspace_id, project_id, scopes, revoked_at, projects!api_keys_workspace_project_fkey!inner ( workspace_id )')
     .eq('key_hash', hash)
     .maybeSingle();
+
+  if (apiKeyErr) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: 'Authentication service unavailable.' },
+        { status: 500 },
+      ),
+    };
+  }
 
   const projectWsId = (apiKey?.projects as unknown as { workspace_id?: string } | null)?.workspace_id;
   if (!apiKey || apiKey.revoked_at || projectWsId !== apiKey.workspace_id) {

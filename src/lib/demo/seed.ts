@@ -426,7 +426,13 @@ export async function ensureDemoSeeded(appOrigin: string): Promise<{
     .eq('slug', DEMO_PROJECT_SLUG)
     .maybeSingle();
 
-  const desiredOrigins = Array.from(new Set([appOrigin, 'http://localhost:3000']));
+  const desiredOrigins = Array.from(
+    new Set(
+      process.env.NODE_ENV === 'production'
+        ? [appOrigin]
+        : [appOrigin, 'http://localhost:3000'],
+    ),
+  );
 
   if (!project) {
     const { data: createdProj, error } = await admin
@@ -468,13 +474,14 @@ export async function ensureDemoSeeded(appOrigin: string): Promise<{
     if (!count || count === 0) {
       await seedProjectContents(ws.id, project.id, userId, appOrigin);
     } else {
-      // Ensure demo webhook URL matches current origin for live sink tests
+      // Only update demo webhook URL when it actually differs from current origin
       const sinkUrl = `${appOrigin}${DEMO_WEBHOOK_SINK_PATH}`;
       await admin
         .from('webhooks')
         .update({ url: sinkUrl })
         .eq('project_id', project.id)
-        .eq('is_demo_sink', true);
+        .eq('is_demo_sink', true)
+        .neq('url', sinkUrl);
     }
   }
 
@@ -486,32 +493,80 @@ export async function ensureDemoSeeded(appOrigin: string): Promise<{
   };
 }
 
+let resetInFlight: Promise<void> | null = null;
+
 export async function resetDemoWorkspace(appOrigin: string): Promise<void> {
-  const admin = createAdminClient();
-  const { userId, workspaceId, projectId } = await ensureDemoSeeded(appOrigin);
-
-  const deleteSteps = [
-    ['feedback_items', await admin.from('feedback_items').delete().eq('project_id', projectId)],
-    ['changelog_entries', await admin.from('changelog_entries').delete().eq('project_id', projectId)],
-    ['api_keys', await admin.from('api_keys').delete().eq('project_id', projectId)],
-    ['webhooks', await admin.from('webhooks').delete().eq('project_id', projectId)],
-    ['workspace_invites', await admin.from('workspace_invites').delete().eq('workspace_id', workspaceId)],
-    // Remove any non-demo members that may have joined prior to hardening
-    [
-      'workspace_members',
-      await admin
-        .from('workspace_members')
-        .delete()
-        .eq('workspace_id', workspaceId)
-        .neq('user_id', userId),
-    ],
-  ] as const;
-
-  for (const [table, result] of deleteSteps) {
-    if (result.error) {
-      throw new Error(`Reset demo failed while clearing ${table}: ${result.error.message}`);
-    }
+  if (resetInFlight) {
+    return resetInFlight;
   }
 
-  await seedProjectContents(workspaceId, projectId, userId, appOrigin);
+  resetInFlight = (async () => {
+    const admin = createAdminClient();
+    const { userId, workspaceId, projectId } = await ensureDemoSeeded(appOrigin);
+
+    const desiredOrigins = Array.from(
+      new Set(
+        process.env.NODE_ENV === 'production'
+          ? [appOrigin]
+          : [appOrigin, 'http://localhost:3000'],
+      ),
+    );
+
+    const { error: wsResetErr } = await admin
+      .from('workspaces')
+      .update({ name: 'Acme Cloud' })
+      .eq('id', workspaceId);
+    if (wsResetErr) {
+      throw new Error(`Reset demo failed while restoring workspace: ${wsResetErr.message}`);
+    }
+
+    const { error: projResetErr } = await admin
+      .from('projects')
+      .update({
+        name: 'Acme Cloud',
+        slug: DEMO_PROJECT_SLUG,
+        allowed_origins: desiredOrigins,
+        widget_config: {
+          accentColor: '#1d4ed8',
+          position: 'bottom-right',
+          defaultLang: 'auto',
+          theme: 'light',
+        },
+      })
+      .eq('id', projectId);
+    if (projResetErr) {
+      throw new Error(`Reset demo failed while restoring project: ${projResetErr.message}`);
+    }
+
+    const deleteSteps = [
+      ['feedback_items', await admin.from('feedback_items').delete().eq('project_id', projectId)],
+      ['changelog_entries', await admin.from('changelog_entries').delete().eq('project_id', projectId)],
+      ['api_keys', await admin.from('api_keys').delete().eq('project_id', projectId)],
+      ['webhooks', await admin.from('webhooks').delete().eq('project_id', projectId)],
+      ['workspace_invites', await admin.from('workspace_invites').delete().eq('workspace_id', workspaceId)],
+      // Remove any non-demo members that may have joined prior to hardening
+      [
+        'workspace_members',
+        await admin
+          .from('workspace_members')
+          .delete()
+          .eq('workspace_id', workspaceId)
+          .neq('user_id', userId),
+      ],
+    ] as const;
+
+    for (const [table, result] of deleteSteps) {
+      if (result.error) {
+        throw new Error(`Reset demo failed while clearing ${table}: ${result.error.message}`);
+      }
+    }
+
+    await seedProjectContents(workspaceId, projectId, userId, appOrigin);
+  })();
+
+  try {
+    await resetInFlight;
+  } finally {
+    resetInFlight = null;
+  }
 }

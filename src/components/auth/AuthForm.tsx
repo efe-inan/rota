@@ -28,7 +28,7 @@ export function AuthForm({
   const [error, setError] = useState<string | null>(null);
 
   const safeNext =
-    nextPath && nextPath.startsWith('/') && !nextPath.startsWith('//')
+    nextPath && nextPath.startsWith('/') && !/^\/[\/\\]/.test(nextPath)
       ? nextPath
       : mode === 'signup'
         ? '/onboarding'
@@ -93,7 +93,7 @@ export function AuthForm({
         </div>
       </header>
 
-      <main className="mx-auto my-8 w-full max-w-md rounded-xl border border-[var(--border)] bg-[var(--surface)] p-7 shadow-xs">
+      <main id="main-content" tabIndex={-1} className="mx-auto my-8 w-full max-w-md rounded-xl border border-[var(--border)] bg-[var(--surface)] p-7 shadow-xs focus:outline-none">
         <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
           {mode === 'login' ? dict.auth.loginTitle : dict.auth.signupTitle}
         </h1>

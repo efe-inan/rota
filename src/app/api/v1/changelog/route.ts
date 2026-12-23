@@ -7,7 +7,7 @@ import { getAppOrigin } from '@/lib/http/origin';
 
 const createSchema = z.object({
   title: z.string().trim().min(2).max(160),
-  version: z.string().trim().max(32).optional(),
+  version: z.string().trim().max(40).nullable().optional(),
   label: z.enum(['new', 'improved', 'fixed']).default('new'),
   bodyMd: z.string().max(20000).default(''),
   status: z.enum(['draft', 'published']).default('draft'),
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
     .limit(limit);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500, headers: auth.headers });
+    return NextResponse.json({ error: 'Failed to load changelog.' }, { status: 500, headers: auth.headers });
   }
   return NextResponse.json({ data: data ?? [] }, { headers: auth.headers });
 }
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
 
   if (error || !created) {
     return NextResponse.json(
-      { error: error?.message || 'Failed to create changelog entry.' },
+      { error: 'Failed to create changelog entry.' },
       { status: 500, headers: auth.headers },
     );
   }

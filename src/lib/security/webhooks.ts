@@ -1,7 +1,8 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import type { LookupAddress } from 'node:dns';
 import { lookup } from 'node:dns/promises';
 import https from 'node:https';
-import { isIP } from 'node:net';
+import { isIP, type LookupFunction } from 'node:net';
 
 export type WebhookEvent =
   | 'feedback.created'
@@ -283,6 +284,21 @@ export async function validateWebhookUrl(
   };
 }
 
+export function createPinnedLookup(pinned: PinnedAddress): LookupFunction {
+  return (_hostname, options, callback) => {
+    if (options && typeof options === 'object' && 'all' in options && options.all) {
+      (
+        callback as unknown as (
+          err: NodeJS.ErrnoException | null,
+          addresses: LookupAddress[],
+        ) => void
+      )(null, [{ address: pinned.address, family: pinned.family }]);
+      return;
+    }
+    callback(null, pinned.address, pinned.family);
+  };
+}
+
 function postPinnedHttps(params: {
   url: URL;
   pinned: PinnedAddress;
@@ -291,10 +307,13 @@ function postPinnedHttps(params: {
   timeoutMs: number;
 }): Promise<{ statusCode: number; responseBody: string; ok: boolean }> {
   return new Promise((resolve, reject) => {
+    const bareHost = params.url.hostname.replace(/^\[|\]$/g, '');
+    let settled = false;
+
     const req = https.request(
       {
         protocol: 'https:',
-        hostname: params.url.hostname.replace(/^\[|\]$/g, ''),
+        hostname: bareHost,
         port: params.url.port ? Number(params.url.port) : 443,
         path: `${params.url.pathname}${params.url.search}`,
         method: 'POST',
@@ -302,22 +321,23 @@ function postPinnedHttps(params: {
           ...params.headers,
           'Content-Length': String(Buffer.byteLength(params.rawBody, 'utf8')),
         },
-        servername: params.url.hostname.replace(/^\[|\]$/g, ''),
+        ...(isIP(bareHost) === 0 ? { servername: bareHost } : {}),
         timeout: params.timeoutMs,
-        lookup: (_hostname, _options, callback) => {
-          callback(null, params.pinned.address, params.pinned.family);
-        },
+        lookup: createPinnedLookup(params.pinned),
       },
       (res) => {
         const chunks: Buffer[] = [];
         let received = 0;
-        let settled = false;
 
         const finish = () => {
           if (settled) return;
           settled = true;
+          clearTimeout(hardTimer);
           const statusCode = res.statusCode ?? 0;
-          const text = Buffer.concat(chunks).toString('utf8').slice(0, MAX_RESPONSE_BYTES);
+          const text = Buffer.concat(chunks)
+            .toString('utf8')
+            .replace(/\uFFFD+$/, '')
+            .slice(0, MAX_RESPONSE_BYTES);
           resolve({
             statusCode,
             responseBody: text,
@@ -341,16 +361,27 @@ function postPinnedHttps(params: {
         res.on('error', (err) => {
           if (!settled) {
             settled = true;
+            clearTimeout(hardTimer);
             reject(err);
           }
         });
       },
     );
 
+    const hardTimer = setTimeout(() => {
+      req.destroy(new Error(`Webhook request timed out after ${params.timeoutMs}ms`));
+    }, params.timeoutMs);
+
     req.on('timeout', () => {
       req.destroy(new Error(`Webhook request timed out after ${params.timeoutMs}ms`));
     });
-    req.on('error', reject);
+    req.on('error', (err) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(hardTimer);
+        reject(err);
+      }
+    });
     req.write(params.rawBody);
     req.end();
   });
@@ -424,27 +455,43 @@ export async function deliverWebhook(params: {
     }
 
     const fetchFn = params.fetchImpl ?? fetch;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const res = await fetchFn(check.url.toString(), {
-        method: 'POST',
-        redirect: 'error',
-        signal: controller.signal,
-        headers,
-        body: rawBody,
-      });
-      const text = (await res.text()).slice(0, MAX_RESPONSE_BYTES);
-      return {
-        ok: res.ok,
-        statusCode: res.status,
-        responseBody: text,
-        durationMs: Date.now() - started,
-        signature: signed.header,
-      };
-    } finally {
-      clearTimeout(timer);
+    const res = await fetchFn(check.url.toString(), {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(timeoutMs),
+      headers,
+      body: rawBody,
+    });
+    let text = '';
+    if (res.body && typeof res.body.getReader === 'function') {
+      const reader = res.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let received = 0;
+      try {
+        while (received < MAX_RESPONSE_BYTES) {
+          const { done, value } = await reader.read();
+          if (done || !value) break;
+          const remaining = MAX_RESPONSE_BYTES - received;
+          chunks.push(value.subarray(0, remaining));
+          received += Math.min(value.byteLength, remaining);
+        }
+      } finally {
+        await reader.cancel().catch(() => {});
+      }
+      text = Buffer.concat(chunks)
+        .toString('utf8')
+        .replace(/\uFFFD+$/, '')
+        .slice(0, MAX_RESPONSE_BYTES);
+    } else {
+      text = (await res.text()).slice(0, MAX_RESPONSE_BYTES);
     }
+    return {
+      ok: res.ok,
+      statusCode: res.status,
+      responseBody: text,
+      durationMs: Date.now() - started,
+      signature: signed.header,
+    };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Network error';
     return {

@@ -53,7 +53,7 @@ export async function createFeedbackAction(
       category: parsed.data.category,
       status: parsed.data.status,
       author_user_id: ctx.user.id,
-      author_name: ctx.user.fullName || ctx.user.email || 'Team',
+      author_name: ctx.user.fullName || 'Team Member',
       source: 'admin',
     })
     .select('id, title, description, status, category, vote_count, author_name, source, created_at')
@@ -185,7 +185,7 @@ export async function addOfficialCommentAction(
     ok: true as const,
     comment: {
       ...comment,
-      author_name: ctx.user.fullName || ctx.user.email || 'Team',
+      author_name: ctx.user.fullName || 'Team Member',
     },
   };
 }

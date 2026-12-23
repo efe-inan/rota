@@ -123,18 +123,22 @@ export function AdminSidebar({
                   </span>
                 </Link>
               ))}
-              <div className="my-1 h-px bg-[var(--border)]" />
-              <Link
-                href="/onboarding"
-                onClick={() => {
-                  setSwitcherOpen(false);
-                  setMobileOpen(false);
-                }}
-                className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                {dict.nav.newWorkspace}
-              </Link>
+              {!workspace.is_demo ? (
+                <>
+                  <div className="my-1 h-px bg-[var(--border)]" />
+                  <Link
+                    href="/onboarding"
+                    onClick={() => {
+                      setSwitcherOpen(false);
+                      setMobileOpen(false);
+                    }}
+                    className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    {dict.nav.newWorkspace}
+                  </Link>
+                </>
+              ) : null}
             </div>
           ) : null}
         </div>

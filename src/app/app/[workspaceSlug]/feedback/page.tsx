@@ -1,5 +1,5 @@
 import { getWorkspaceContext } from '@/lib/workspace/context';
-import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createAdminClient, createServerSupabaseClient } from '@/lib/supabase/server';
 import { FeedbackBoard } from '@/components/admin/FeedbackBoard';
 import type { FeedbackCommentView } from '@/components/admin/FeedbackDrawer';
 
@@ -33,7 +33,8 @@ export default async function FeedbackPage({
     const authorIds = Array.from(new Set((rawComments ?? []).map((c) => c.author_user_id)));
     const profileMap = new Map<string, string>();
     if (authorIds.length > 0) {
-      const { data: profiles } = await supabase
+      const admin = createAdminClient();
+      const { data: profiles } = await admin
         .from('profiles')
         .select('id, full_name')
         .in('id', authorIds);
@@ -48,7 +49,7 @@ export default async function FeedbackPage({
       body: c.body,
       is_official: c.is_official,
       created_at: c.created_at,
-      author_name: profileMap.get(c.author_user_id) || 'Team Member',
+      author_name: profileMap.get(c.author_user_id) || (c.is_official ? 'Team Member' : 'User'),
     }));
   }
 

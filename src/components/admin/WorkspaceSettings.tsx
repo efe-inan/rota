@@ -226,7 +226,12 @@ export function WorkspaceSettings({
       <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-5">
         <h2 className="text-sm font-semibold">{dict.settings.teamHeading}</h2>
         <div className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)]">
-          {members.map((m) => (
+          {members.map((m) => {
+            const ownerCount = members.filter((x) => x.role === 'owner').length;
+            const isLocked =
+              (workspace.is_demo && m.is_demo && m.role === 'owner') ||
+              (m.role === 'owner' && ownerCount <= 1);
+            return (
             <div
               key={m.user_id}
               className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"
@@ -239,7 +244,7 @@ export function WorkspaceSettings({
                   <p className="text-xs text-[var(--ink-muted)] truncate">{m.email}</p>
                 ) : null}
               </div>
-              {isOwner && !(workspace.is_demo && m.is_demo && m.role === 'owner') ? (
+              {isOwner && !isLocked ? (
                 <select
                   aria-label={`Role for ${m.full_name || m.user_id}`}
                   value={m.role}
@@ -256,7 +261,8 @@ export function WorkspaceSettings({
                 </span>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
 
         {isAdmin ? (
@@ -264,6 +270,11 @@ export function WorkspaceSettings({
             <h3 className="text-xs font-semibold text-[var(--ink)]">
               {dict.settings.inviteHeading}
             </h3>
+            {workspace.is_demo ? (
+              <p className="rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-xs text-[var(--ink-secondary)]">
+                {dict.settings.dangerDemoNotice}
+              </p>
+            ) : (
             <div className="flex flex-wrap items-center gap-2">
               <select
                 aria-label={dict.settings.inviteRole}
@@ -284,6 +295,7 @@ export function WorkspaceSettings({
                 {dict.settings.generateInvite}
               </button>
             </div>
+            )}
 
             {generatedUrl ? (
               <div className="rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] p-3 space-y-1.5">

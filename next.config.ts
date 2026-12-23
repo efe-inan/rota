@@ -22,13 +22,18 @@ const connectSrc = [
   .filter(Boolean)
   .join(' ');
 
+const scriptSrc =
+  process.env.NODE_ENV !== 'production'
+    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+    : "script-src 'self' 'unsafe-inline'";
+
 const csp = [
   "default-src 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  scriptSrc,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https:",
   "font-src 'self' data:",
@@ -36,6 +41,7 @@ const csp = [
 ].join('; ');
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   // Dynamic multi-tenant SaaS: disable experimental cacheComponents so SSR cookies/RLS work predictably
   cacheComponents: false,
   turbopack: {
