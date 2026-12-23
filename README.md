@@ -2,6 +2,8 @@
 
 **Bilingual (TR / EN) multi-tenant B2B product feedback, public roadmap, and changelog SaaS.**
 
+**Live Demo:** [rota-efeinandev.vercel.app](https://rota-efeinandev.vercel.app) · **Public Portal:** [/p/acme-cloud](https://rota-efeinandev.vercel.app/p/acme-cloud) · **Widget Playground:** [/playground](https://rota-efeinandev.vercel.app/playground)
+
 Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, and **Supabase (PostgreSQL 17 + Auth + RLS)**. Designed as a production-grade engineering showcase running entirely on **Vercel Free Tier** and **Supabase Free Tier** — with zero mock billing, zero fake APIs, and real database-enforced tenant isolation.
 
 `Next.js 16` · `React 19` · `TypeScript` · `Tailwind CSS v4` · `PostgreSQL 17 + RLS` · `Shadow DOM SDK (4.7 KB gzip)` · `Lighthouse 100/100/100/100`
@@ -14,9 +16,9 @@ Every surface is designed to be tested live without creating an account or touch
 
 | Flow | Route | What to try |
 | --- | --- | --- |
-| **1-Click Live Demo** | `/` → **Try Live Demo** | Signs straight into the seeded `Acme Cloud` workspace (Feedback Inbox, Roadmap, Changelog Studio, Widget Studio, Developers Console, Team Settings) with a built-in reset button. |
-| **Public Customer Portal** | `/p/acme-cloud` | Browse, search, filter by status/category, upvote anonymously via signed `HttpOnly` voter cookies, inspect the public roadmap, and read sanitized Markdown release notes. |
-| **Widget Playground** | `/playground` | Loads the real compiled `/widget.js` inside a simulated customer SaaS site. Toggle **Host CSS Stress Test** (`Comic Sans`, red text, `border-radius: 0` targeting `#rota-widget-root`) to verify Shadow DOM isolation live. |
+| **1-Click Live Demo** | [`/`](https://rota-efeinandev.vercel.app) → **Try Live Demo** | Signs straight into the seeded `Acme Cloud` workspace (Feedback Inbox, Roadmap, Changelog Studio, Widget Studio, Developers Console, Team Settings) with a built-in reset button. |
+| **Public Customer Portal** | [`/p/acme-cloud`](https://rota-efeinandev.vercel.app/p/acme-cloud) | Browse, search, filter by status/category, upvote anonymously via signed `HttpOnly` voter cookies, inspect the public roadmap, and read sanitized Markdown release notes. |
+| **Widget Playground** | [`/playground`](https://rota-efeinandev.vercel.app/playground) | Loads the real compiled `/widget.js` inside a simulated customer SaaS site. Toggle **Host CSS Stress Test** (`Comic Sans`, red text, `border-radius: 0` targeting `#rota-widget-root`) to verify Shadow DOM isolation live. |
 | **Scoped REST API** | `/api/v1/feedback`, `/api/v1/changelog` | Create a `rota_live_*` key in **Developers → API Keys** and call the endpoints with `Authorization: Bearer <key>`. |
 | **Signed Webhook Verifier** | `/api/demo/webhook-sink` | Trigger a test event or publish a changelog entry in the demo workspace and inspect the verified `200 OK` HMAC-SHA256 delivery log, signature header, payload, and manual retry flow. |
 
