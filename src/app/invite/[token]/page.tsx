@@ -6,6 +6,31 @@ import { LogoMark } from '@/components/shared/LogoMark';
 import { LocaleToggle } from '@/components/shared/LocaleToggle';
 import { acceptInviteAction } from './actions';
 
+async function loadInviteData(token: string) {
+  const admin = createAdminClient();
+  const tokenHash = hashApiKey(token);
+  const { data: invite } = await admin
+    .from('workspace_invites')
+    .select('id, workspace_id, role, expires_at, accepted_by')
+    .eq('token_hash', tokenHash)
+    .maybeSingle();
+
+  const isExpired = invite ? new Date(invite.expires_at).getTime() <= Date.now() : false;
+  const isInvalid = !invite || Boolean(invite.accepted_by);
+
+  let workspaceName = '';
+  if (invite && !isInvalid) {
+    const { data: ws } = await admin
+      .from('workspaces')
+      .select('name')
+      .eq('id', invite.workspace_id)
+      .maybeSingle();
+    workspaceName = ws?.name ?? '';
+  }
+
+  return { invite, isExpired, isInvalid, workspaceName };
+}
+
 export default async function InvitePage({
   params,
   searchParams,
@@ -19,26 +44,11 @@ export default async function InvitePage({
   const dict = getDictionary(locale);
   const user = await getAuthenticatedUser();
 
-  const admin = createAdminClient();
-  const tokenHash = hashApiKey(token);
-  const { data: invite } = await admin
-    .from('workspace_invites')
-    .select('id, workspace_id, role, expires_at, accepted_by')
-    .eq('token_hash', tokenHash)
-    .maybeSingle();
-
-  const isExpired = invite ? new Date(invite.expires_at).getTime() <= Date.now() : false;
-  const isInvalid = !invite || Boolean(invite.accepted_by) || error === 'invalid';
-
-  let workspaceName = '';
-  if (invite && !isInvalid) {
-    const { data: ws } = await admin
-      .from('workspaces')
-      .select('name')
-      .eq('id', invite.workspace_id)
-      .maybeSingle();
-    workspaceName = ws?.name ?? '';
-  }
+  const loaded = await loadInviteData(token);
+  const invite = loaded.invite;
+  const isExpired = loaded.isExpired || error === 'expired';
+  const isInvalid = loaded.isInvalid || error === 'invalid';
+  const workspaceName = loaded.workspaceName;
 
   return (
     <div className="min-h-screen flex flex-col justify-between bg-[var(--bg)] px-4 py-6">

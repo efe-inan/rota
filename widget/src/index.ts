@@ -94,6 +94,7 @@ function mount() {
   let projectTitle = '';
   let changelog: ChangelogPreview[] = [];
   let loaded = false;
+  let statusMsg: { kind: 'ok' | 'err'; text: string } | null = null;
 
   const styleEl = document.createElement('style');
   const wrap = document.createElement('div');
@@ -138,7 +139,9 @@ function mount() {
       </select></div>
       <div><label class="label" for="rota-e">${escapeHtml(t.emailLabel)}</label>
       <input id="rota-e" class="field" name="email" type="email" maxlength="160" placeholder="${escapeHtml(t.emailPlaceholder)}" /></div>
-      <div id="rota-msg"></div>
+      <div id="rota-msg">${
+        statusMsg ? `<p class="msg ${statusMsg.kind}">${escapeHtml(statusMsg.text)}</p>` : ''
+      }</div>
       <button type="submit" class="submit" id="rota-submit">${escapeHtml(t.submit)}</button>
     </form>`;
 
@@ -212,8 +215,10 @@ function mount() {
         });
         if (!res.ok) throw new Error('Request failed');
         form.reset();
+        statusMsg = { kind: 'ok', text: t.success };
         if (msgEl) msgEl.innerHTML = `<p class="msg ok">${escapeHtml(t.success)}</p>`;
       } catch {
+        statusMsg = { kind: 'err', text: t.error };
         if (msgEl) msgEl.innerHTML = `<p class="msg err">${escapeHtml(t.error)}</p>`;
       } finally {
         if (submitBtn) {
@@ -246,7 +251,14 @@ function mount() {
         }
       }
       if (Array.isArray(data.changelog)) changelog = data.changelog;
-      render();
+      // Do not clobber an open feedback form while the user is typing/submitting
+      if (isOpen && activeTab === 'feedback') {
+        const titleEl = shadow.querySelector('.title');
+        if (titleEl) titleEl.textContent = projectTitle || WIDGET_DICT[lang].titleFallback;
+        applyStyles();
+      } else {
+        render();
+      }
     } catch {
       // silent fallback keeps launcher functional
     }

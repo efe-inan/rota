@@ -36,6 +36,28 @@ export function CommandPalette({
   projectSlug: string;
   feedbackItems: PaletteFeedbackItem[];
 }) {
+  if (!open) return null;
+  return (
+    <CommandPaletteDialog
+      onClose={onClose}
+      workspaceSlug={workspaceSlug}
+      projectSlug={projectSlug}
+      feedbackItems={feedbackItems}
+    />
+  );
+}
+
+function CommandPaletteDialog({
+  onClose,
+  workspaceSlug,
+  projectSlug,
+  feedbackItems,
+}: {
+  onClose: () => void;
+  workspaceSlug: string;
+  projectSlug: string;
+  feedbackItems: PaletteFeedbackItem[];
+}) {
   const { locale, dict, setLocale } = useI18n();
   const router = useRouter();
   const [query, setQuery] = useState('');
@@ -43,12 +65,9 @@ export function CommandPalette({
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (open) {
-      setQuery('');
-      setActiveIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 10);
-    }
-  }, [open]);
+    const timer = setTimeout(() => inputRef.current?.focus(), 10);
+    return () => clearTimeout(timer);
+  }, []);
 
   const entries = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -138,12 +157,6 @@ export function CommandPalette({
       .concat(matchedFeedback);
   }, [dict, feedbackItems, locale, projectSlug, query, router, setLocale, workspaceSlug]);
 
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [query]);
-
-  if (!open) return null;
-
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -180,7 +193,10 @@ export function CommandPalette({
             ref={inputRef}
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActiveIndex(0);
+            }}
             placeholder={dict.commandPalette.placeholder}
             className="w-full bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none"
           />

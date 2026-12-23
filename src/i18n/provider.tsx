@@ -31,6 +31,7 @@ export function I18nProvider({
   const setLocale = useCallback(
     async (next: Locale) => {
       if (next === locale) return;
+      document.cookie = `NEXT_LOCALE=${next}; path=/; max-age=31536000; samesite=lax`;
       setLocaleState(next);
       try {
         await fetch('/api/locale', {
@@ -39,8 +40,7 @@ export function I18nProvider({
           body: JSON.stringify({ locale: next }),
         });
       } catch {
-        // Persist client cookie as fallback
-        document.cookie = `NEXT_LOCALE=${next}; path=/; max-age=31536000; samesite=lax`;
+        // Client cookie is already set above
       }
       router.refresh();
     },
