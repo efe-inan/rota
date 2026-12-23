@@ -1,0 +1,320 @@
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
+
+export type WebhookEvent =
+  | 'feedback.created'
+  | 'feedback.status_changed'
+  | 'changelog.published'
+  | 'webhook.test';
+
+export const ALL_WEBHOOK_EVENTS: readonly WebhookEvent[] = [
+  'feedback.created',
+  'feedback.status_changed',
+  'changelog.published',
+  'webhook.test',
+] as const;
+
+export const DEMO_WEBHOOK_SINK_PATH = '/api/demo/webhook-sink';
+
+export function generateWebhookSecret(): string {
+  return `whsec_${randomBytes(32).toString('hex')}`;
+}
+
+export function signWebhookPayload(
+  secret: string,
+  rawBody: string,
+  timestampSec: number = Math.floor(Date.now() / 1000),
+): { header: string; timestamp: number; signature: string } {
+  const signature = createHmac('sha256', secret)
+    .update(`${timestampSec}.${rawBody}`, 'utf8')
+    .digest('hex');
+  return {
+    header: `t=${timestampSec},v1=${signature}`,
+    timestamp: timestampSec,
+    signature,
+  };
+}
+
+export function verifyWebhookSignature(
+  secret: string,
+  rawBody: string,
+  header: string | null,
+  nowSec: number = Math.floor(Date.now() / 1000),
+  toleranceSec = 300,
+): boolean {
+  if (!header) return false;
+  const parts = new Map<string, string>();
+  for (const segment of header.split(',')) {
+    const idx = segment.indexOf('=');
+    if (idx === -1) continue;
+    parts.set(segment.slice(0, idx).trim(), segment.slice(idx + 1).trim());
+  }
+
+  const tsStr = parts.get('t');
+  const providedSig = parts.get('v1');
+  if (!tsStr || !providedSig || !/^\d+$/.test(tsStr) || !/^[0-9a-f]{64}$/i.test(providedSig)) {
+    return false;
+  }
+
+  const ts = Number(tsStr);
+  if (!Number.isFinite(ts) || Math.abs(nowSec - ts) > toleranceSec) {
+    return false;
+  }
+
+  const expected = signWebhookPayload(secret, rawBody, ts).signature;
+  const expectedBuf = Buffer.from(expected, 'hex');
+  const providedBuf = Buffer.from(providedSig.toLowerCase(), 'hex');
+  if (expectedBuf.length !== providedBuf.length) return false;
+  return timingSafeEqual(expectedBuf, providedBuf);
+}
+
+function isPrivateIpv4(ip: string): boolean {
+  const octets = ip.split('.').map(Number);
+  if (octets.length !== 4 || octets.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+    return true;
+  }
+  const [a, b] = octets;
+  if (a === 0) return true; // 0.0.0.0/8
+  if (a === 10) return true; // 10.0.0.0/8
+  if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10 (CGNAT)
+  if (a === 127) return true; // 127.0.0.0/8 (loopback)
+  if (a === 169 && b === 254) return true; // 169.254.0.0/16 (link-local & cloud metadata)
+  if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
+  if (a === 192 && b === 168) return true; // 192.168.0.0/16
+  if (a >= 224) return true; // multicast & reserved (224.0.0.0/4, 240.0.0.0/4)
+  return false;
+}
+
+function expandIpv6(raw: string): number[] | null {
+  const ip = raw.toLowerCase();
+  const [headPart, tailPart] = ip.split('::');
+  if (ip.split('::').length > 2) return null;
+
+  const parseSide = (side: string): number[] | null => {
+    if (!side) return [];
+    const tokens = side.split(':');
+    const out: number[] = [];
+    for (const token of tokens) {
+      if (token.includes('.')) {
+        const octets = token.split('.').map(Number);
+        if (octets.length !== 4 || octets.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+          return null;
+        }
+        out.push((octets[0] << 8) | octets[1]);
+        out.push((octets[2] << 8) | octets[3]);
+      } else {
+        if (!/^[0-9a-f]{1,4}$/.test(token)) return null;
+        out.push(parseInt(token, 16));
+      }
+    }
+    return out;
+  };
+
+  const head = parseSide(headPart);
+  const tail = tailPart !== undefined ? parseSide(tailPart) : [];
+  if (!head || !tail) return null;
+
+  if (tailPart === undefined) {
+    return head.length === 8 ? head : null;
+  }
+
+  const missing = 8 - head.length - tail.length;
+  if (missing < 0) return null;
+  return [...head, ...Array<number>(missing).fill(0), ...tail];
+}
+
+export function isPrivateOrReservedIp(rawIp: string): boolean {
+  const ip = rawIp.trim().replace(/^\[|\]$/g, '');
+  const version = isIP(ip);
+  if (version === 4) {
+    return isPrivateIpv4(ip);
+  }
+  if (version !== 6) {
+    return true;
+  }
+
+  const groups = expandIpv6(ip);
+  if (!groups || groups.length !== 8) return true;
+
+  const allZero = groups.every((g) => g === 0);
+  if (allZero) return true; // ::
+
+  const isLoopback = groups.slice(0, 7).every((g) => g === 0) && groups[7] === 1;
+  if (isLoopback) return true; // ::1
+
+  // IPv4-mapped IPv6 (::ffff:0:0/96)
+  const isV4Mapped =
+    groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff;
+  if (isV4Mapped) {
+    const a = (groups[6] >> 8) & 0xff;
+    const b = groups[6] & 0xff;
+    const c = (groups[7] >> 8) & 0xff;
+    const d = groups[7] & 0xff;
+    return isPrivateIpv4(`${a}.${b}.${c}.${d}`);
+  }
+
+  const first = groups[0];
+  if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7 (unique local)
+  if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 (link-local)
+  if ((first & 0xff00) === 0xff00) return true; // ff00::/8 (multicast)
+  return false;
+}
+
+async function defaultResolveDns(host: string): Promise<string[]> {
+  const records = await lookup(host, { all: true });
+  return records.map((r) => r.address);
+}
+
+export async function validateWebhookUrl(
+  rawUrl: string,
+  opts?: {
+    allowDemoSinkOrigin?: string;
+    isDemoWorkspace?: boolean;
+    resolveDns?: (host: string) => Promise<string[]>;
+  },
+): Promise<{ ok: true; url: URL; isDemoSink: boolean } | { ok: false; reason: string }> {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return { ok: false, reason: 'Invalid URL format.' };
+  }
+
+  const isDemoSink =
+    Boolean(opts?.allowDemoSinkOrigin) &&
+    parsed.origin === new URL(opts!.allowDemoSinkOrigin!).origin &&
+    parsed.pathname === DEMO_WEBHOOK_SINK_PATH;
+
+  if (opts?.isDemoWorkspace) {
+    if (!isDemoSink) {
+      return {
+        ok: false,
+        reason: `Demo workspace webhooks must target ${DEMO_WEBHOOK_SINK_PATH}.`,
+      };
+    }
+    return { ok: true, url: parsed, isDemoSink: true };
+  }
+
+  if (isDemoSink) {
+    return { ok: true, url: parsed, isDemoSink: true };
+  }
+
+  if (parsed.protocol !== 'https:') {
+    return { ok: false, reason: 'Webhook URL must use HTTPS.' };
+  }
+
+  const hostname = parsed.hostname.replace(/^\[|\]$/g, '');
+  if (!hostname) {
+    return { ok: false, reason: 'Webhook hostname is missing.' };
+  }
+
+  if (hostname === 'localhost' || hostname.endsWith('.localhost')) {
+    return { ok: false, reason: 'Localhost webhook targets are blocked.' };
+  }
+
+  if (isIP(hostname) !== 0) {
+    if (isPrivateOrReservedIp(hostname)) {
+      return { ok: false, reason: 'Private or reserved IP targets are blocked.' };
+    }
+    return { ok: true, url: parsed, isDemoSink: false };
+  }
+
+  const resolver = opts?.resolveDns ?? defaultResolveDns;
+  let addresses: string[];
+  try {
+    addresses = await resolver(hostname);
+  } catch {
+    return { ok: false, reason: 'Could not resolve webhook hostname.' };
+  }
+
+  if (addresses.length === 0) {
+    return { ok: false, reason: 'Webhook hostname resolved to no addresses.' };
+  }
+
+  for (const addr of addresses) {
+    if (isPrivateOrReservedIp(addr)) {
+      return { ok: false, reason: 'Webhook hostname resolves to a private or reserved IP.' };
+    }
+  }
+
+  return { ok: true, url: parsed, isDemoSink: false };
+}
+
+export async function deliverWebhook(params: {
+  url: string;
+  secret: string;
+  event: WebhookEvent;
+  deliveryId: string;
+  payload: unknown;
+  allowDemoSinkOrigin?: string;
+  isDemoWorkspace?: boolean;
+  fetchImpl?: typeof fetch;
+  resolveDns?: (host: string) => Promise<string[]>;
+  timeoutMs?: number;
+}): Promise<{
+  ok: boolean;
+  statusCode: number | null;
+  responseBody: string;
+  durationMs: number;
+  signature: string;
+}> {
+  const rawBody = JSON.stringify(params.payload);
+  const signed = signWebhookPayload(params.secret, rawBody);
+
+  const check = await validateWebhookUrl(params.url, {
+    allowDemoSinkOrigin: params.allowDemoSinkOrigin,
+    isDemoWorkspace: params.isDemoWorkspace,
+    resolveDns: params.resolveDns,
+  });
+
+  if (!check.ok) {
+    return {
+      ok: false,
+      statusCode: null,
+      responseBody: `Blocked: ${check.reason}`.slice(0, 1024),
+      durationMs: 0,
+      signature: signed.header,
+    };
+  }
+
+  const fetchFn = params.fetchImpl ?? fetch;
+  const started = Date.now();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), params.timeoutMs ?? 5000);
+
+  try {
+    const res = await fetchFn(check.url.toString(), {
+      method: 'POST',
+      redirect: 'error',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'Rota-Webhooks/1.0',
+        'X-Rota-Event': params.event,
+        'X-Rota-Delivery-Id': params.deliveryId,
+        'X-Rota-Signature': signed.header,
+      },
+      body: rawBody,
+    });
+    const text = (await res.text()).slice(0, 1024);
+    return {
+      ok: res.ok,
+      statusCode: res.status,
+      responseBody: text,
+      durationMs: Date.now() - started,
+      signature: signed.header,
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Network error';
+    return {
+      ok: false,
+      statusCode: null,
+      responseBody: message.slice(0, 1024),
+      durationMs: Date.now() - started,
+      signature: signed.header,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
