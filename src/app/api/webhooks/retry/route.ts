@@ -1,0 +1,79 @@
+import { randomUUID } from 'node:crypto';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { createAdminClient, createServerSupabaseClient, getAuthenticatedUser } from '@/lib/supabase/server';
+import { deliverWebhook, type WebhookEvent } from '@/lib/security/webhooks';
+import { getAppOrigin } from '@/lib/http/origin';
+import type { Json } from '@/types/database';
+
+const schema = z.object({
+  deliveryId: z.string().uuid(),
+});
+
+export async function POST(request: Request) {
+  const user = await getAuthenticatedUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const body = await request.json().catch(() => null);
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({ error: 'Invalid delivery ID' }, { status: 400 });
+
+  // RLS ensures only admin/owner can view this delivery
+  const supabase = await createServerSupabaseClient();
+  const { data: prev } = await supabase
+    .from('webhook_deliveries')
+    .select('id, webhook_id, event_type, payload, attempt')
+    .eq('id', parsed.data.deliveryId)
+    .maybeSingle();
+
+  if (!prev) {
+    return NextResponse.json({ error: 'Delivery not found or forbidden.' }, { status: 404 });
+  }
+
+  const { data: hook } = await supabase
+    .from('webhooks')
+    .select('id, url, secret, workspaces ( is_demo )')
+    .eq('id', prev.webhook_id)
+    .maybeSingle();
+
+  if (!hook) {
+    return NextResponse.json({ error: 'Webhook not found.' }, { status: 404 });
+  }
+
+  const isDemoWorkspace = Boolean(
+    (hook.workspaces as unknown as { is_demo?: boolean } | null)?.is_demo,
+  );
+  const newDeliveryId = randomUUID();
+  const result = await deliverWebhook({
+    url: hook.url,
+    secret: hook.secret,
+    event: prev.event_type as WebhookEvent,
+    deliveryId: newDeliveryId,
+    payload: prev.payload,
+    allowDemoSinkOrigin: getAppOrigin(request),
+    isDemoWorkspace,
+  });
+
+  const admin = createAdminClient();
+  const { data: retried } = await admin
+    .from('webhook_deliveries')
+    .insert({
+      id: newDeliveryId,
+      webhook_id: hook.id,
+      event_type: prev.event_type,
+      payload: prev.payload as unknown as NonNullable<Json>,
+      signature: result.signature,
+      status_code: result.statusCode,
+      response_body: result.responseBody,
+      duration_ms: result.durationMs,
+      success: result.ok,
+      attempt: prev.attempt + 1,
+    })
+    .select('*')
+    .single();
+
+  return NextResponse.json({
+    ok: result.ok,
+    delivery: retried,
+  });
+}
