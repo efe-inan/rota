@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { hashApiKey } from '@/lib/security/api-keys';
 import { createAdminClient, getAuthenticatedUser } from '@/lib/supabase/server';
@@ -7,6 +8,11 @@ import { LocaleToggle } from '@/components/shared/LocaleToggle';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { AuthorLinks } from '@/components/shared/AuthorLinks';
 import { acceptInviteAction } from './actions';
+
+export const metadata: Metadata = {
+  title: 'Workspace Invitation',
+  robots: { index: false, follow: false },
+};
 
 async function loadInviteData(token: string) {
   const admin = createAdminClient();
@@ -88,7 +94,7 @@ export default async function InvitePage({
               <form action={acceptInviteAction.bind(null, token)}>
                 <button
                   type="submit"
-                  className="w-full rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer"
+                  className="w-full rounded-lg bg-[var(--accent-btn-bg)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-btn-hover)] cursor-pointer"
                 >
                   {dict.auth.inviteAccept}
                 </button>
@@ -99,7 +105,7 @@ export default async function InvitePage({
                 <div className="flex gap-2">
                   <Link
                     href={`/signup?next=${encodeURIComponent(`/invite/${token}`)}`}
-                    className="flex-1 rounded-lg bg-[var(--accent)] px-3 py-2 text-center text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
+                    className="flex-1 rounded-lg bg-[var(--accent-btn-bg)] px-3 py-2 text-center text-sm font-medium text-white hover:bg-[var(--accent-btn-hover)]"
                   >
                     {dict.common.signUp}
                   </Link>

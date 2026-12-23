@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient, getAuthenticatedUser } from '@/lib/supabase/server';
 import { buildRateLimitHeaders, extractClientIp, hashIp } from '@/lib/security/rate-limit';
@@ -36,11 +36,14 @@ export async function POST(request: Request) {
   }
 
   const ipHash = hashIp(extractClientIp(request.headers), process.env.IP_HASH_SALT || 'rota-ip');
-  const { data: rl } = await admin.rpc('consume_rate_limit', {
+  const { data: rl, error: rlErr } = await admin.rpc('consume_rate_limit', {
     p_key: `portal-fb:${project.id}:${ipHash}`,
     p_limit: 10,
     p_window_seconds: 600,
   });
+  if (rlErr) {
+    return NextResponse.json({ error: 'Rate limit service unavailable.' }, { status: 503 });
+  }
   const rlRow = rl?.[0];
   const rlHeaders = rlRow
     ? buildRateLimitHeaders({
@@ -58,6 +61,9 @@ export async function POST(request: Request) {
   }
 
   const user = await getAuthenticatedUser();
+  const rawAuthorName = parsed.data.authorName || user?.user_metadata?.full_name || null;
+  const authorName = typeof rawAuthorName === 'string' ? rawAuthorName.slice(0, 80) : null;
+
   const { data: created, error } = await admin
     .from('feedback_items')
     .insert({
@@ -68,7 +74,7 @@ export async function POST(request: Request) {
       status: 'open',
       source: 'portal',
       author_user_id: user?.id ?? null,
-      author_name: parsed.data.authorName || user?.user_metadata?.full_name || null,
+      author_name: authorName,
       author_email: parsed.data.authorEmail || user?.email || null,
     })
     .select('id, project_id, title, description, status, category, vote_count, author_name, source, created_at')
@@ -81,17 +87,20 @@ export async function POST(request: Request) {
     );
   }
 
-  await dispatchProjectEvent({
-    projectId: project.id,
-    event: 'feedback.created',
-    appOrigin: getAppOrigin(request),
-    data: {
-      id: created.id,
-      title: created.title,
-      status: created.status,
-      category: created.category,
-      source: created.source,
-    },
+  const origin = getAppOrigin(request);
+  after(async () => {
+    await dispatchProjectEvent({
+      projectId: project.id,
+      event: 'feedback.created',
+      appOrigin: origin,
+      data: {
+        id: created.id,
+        title: created.title,
+        status: created.status,
+        category: created.category,
+        source: created.source,
+      },
+    });
   });
 
   return NextResponse.json({ item: created }, { status: 201, headers: rlHeaders });

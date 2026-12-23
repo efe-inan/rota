@@ -32,6 +32,7 @@ export function I18nProvider({
     async (next: Locale) => {
       if (next === locale) return;
       document.cookie = `NEXT_LOCALE=${next}; path=/; max-age=31536000; samesite=lax`;
+      document.documentElement.lang = next;
       setLocaleState(next);
       try {
         await fetch('/api/locale', {

@@ -280,6 +280,9 @@ export const tr: Dictionary = {
     webhookUrlPlaceholder: 'https://api.example.com/webhooks/rota',
     webhookEvents: 'Abone olunan olaylar',
     webhookSecret: 'İmza anahtarı',
+    webhookSecretCreatedTitle: 'Webhook imza anahtarını şimdi kopyala',
+    webhookSecretCreatedWarning:
+      'Güvenlik nedeniyle bu imza anahtarı yalnızca oluşturulduğu anda bir kez gösterilir ve sonradan tekrar görüntülenemez.',
     revealSecret: 'Göster',
     hideSecret: 'Gizle',
     sendTest: 'Test olayı gönder',

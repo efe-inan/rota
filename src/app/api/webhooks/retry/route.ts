@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: 'Invalid delivery ID' }, { status: 400 });
 
-  // RLS ensures only admin/owner can view this delivery
+  // Verify admin/owner access via RLS
   const supabase = await createServerSupabaseClient();
   const { data: prev } = await supabase
     .from('webhook_deliveries')
@@ -30,13 +30,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Delivery not found or forbidden.' }, { status: 404 });
   }
 
-  const { data: hook } = await supabase
+  const { data: hookMeta } = await supabase
     .from('webhooks')
-    .select('id, url, secret, workspaces ( is_demo )')
+    .select('id, url, workspaces ( is_demo )')
     .eq('id', prev.webhook_id)
     .maybeSingle();
 
-  if (!hook) {
+  if (!hookMeta) {
     return NextResponse.json({ error: 'Webhook not found.' }, { status: 404 });
   }
 
@@ -50,16 +50,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Rate limit service unavailable.' }, { status: 503 });
   }
   if (rl?.[0] && !rl[0].allowed) {
-    return NextResponse.json({ error: 'Too many retries. Please wait a minute.' }, { status: 429 });
+    return NextResponse.json(
+      { error: 'Too many retries. Please wait a minute.' },
+      { status: 429 },
+    );
+  }
+
+  const { data: secretRow } = await admin
+    .from('webhooks')
+    .select('secret')
+    .eq('id', hookMeta.id)
+    .single();
+  if (!secretRow?.secret) {
+    return NextResponse.json({ error: 'Webhook secret not available.' }, { status: 500 });
   }
 
   const isDemoWorkspace = Boolean(
-    (hook.workspaces as unknown as { is_demo?: boolean } | null)?.is_demo,
+    (hookMeta.workspaces as unknown as { is_demo?: boolean } | null)?.is_demo,
   );
   const newDeliveryId = randomUUID();
   const result = await deliverWebhook({
-    url: hook.url,
-    secret: hook.secret,
+    url: hookMeta.url,
+    secret: secretRow.secret,
     event: prev.event_type as WebhookEvent,
     deliveryId: newDeliveryId,
     payload: prev.payload,
@@ -67,11 +79,11 @@ export async function POST(request: Request) {
     isDemoWorkspace,
   });
 
-  const { data: retried } = await admin
+  const { data: retried, error: insertErr } = await admin
     .from('webhook_deliveries')
     .insert({
       id: newDeliveryId,
-      webhook_id: hook.id,
+      webhook_id: hookMeta.id,
       event_type: prev.event_type,
       payload: prev.payload as unknown as NonNullable<Json>,
       signature: result.signature,
@@ -84,8 +96,12 @@ export async function POST(request: Request) {
     .select('*')
     .single();
 
-  return NextResponse.json({
-    ok: result.ok,
-    delivery: retried,
-  });
+  if (insertErr) {
+    return NextResponse.json(
+      { error: 'Retry executed but could not be logged.' },
+      { status: 500 },
+    );
+  }
+
+  return NextResponse.json({ ok: result.ok, delivery: retried });
 }

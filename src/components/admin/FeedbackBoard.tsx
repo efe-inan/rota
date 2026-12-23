@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '@/i18n/provider';
 import { CategoryBadge } from '@/components/shared/Badges';
+import { useDialogA11y } from '@/components/shared/useDialogA11y';
 import {
   createFeedbackAction,
   updateFeedbackStatusAction,
@@ -40,9 +41,21 @@ export function FeedbackBoard({
   const searchParams = useSearchParams();
 
   const [items, setItems] = useState<FeedbackItemView[]>(initialItems);
+  const [prevInitialItems, setPrevInitialItems] = useState(initialItems);
+  if (prevInitialItems !== initialItems) {
+    setPrevInitialItems(initialItems);
+    setItems(initialItems);
+  }
   const [comments, setComments] = useState<FeedbackCommentView[]>(initialComments);
+  const [prevInitialComments, setPrevInitialComments] = useState(initialComments);
+  if (prevInitialComments !== initialComments) {
+    setPrevInitialComments(initialComments);
+    setComments(initialComments);
+  }
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+
+  useDialogA11y(modalOpen, () => setModalOpen(false));
 
   // New feedback form state
   const [newTitle, setNewTitle] = useState('');
@@ -338,7 +351,7 @@ export function FeedbackBoard({
                   className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--ink)]"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="fb-cat" className="block text-xs font-medium">
                     {dict.common.category}
@@ -385,7 +398,7 @@ export function FeedbackBoard({
                 <button
                   type="submit"
                   disabled={creating}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-btn-bg)] px-3.5 py-2 text-sm font-medium text-white hover:bg-[var(--accent-btn-hover)] disabled:opacity-60 cursor-pointer"
                 >
                   {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                   {creating ? dict.common.creating : dict.common.create}
@@ -398,6 +411,7 @@ export function FeedbackBoard({
 
       {/* Detail drawer */}
       <FeedbackDrawer
+        key={selectedItem?.id ?? 'none'}
         item={selectedItem}
         comments={selectedComments}
         workspaceSlug={workspaceSlug}

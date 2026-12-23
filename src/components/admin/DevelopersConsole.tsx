@@ -1,11 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   Check,
   Copy,
-  Eye,
-  EyeOff,
   KeyRound,
   Loader2,
   Plus,
@@ -17,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useI18n } from '@/i18n/provider';
+import { useDialogA11y } from '@/components/shared/useDialogA11y';
 import {
   createApiKeyAction,
   createWebhookAction,
@@ -38,7 +37,6 @@ export interface ApiKeyView {
 export interface WebhookView {
   id: string;
   url: string;
-  secret: string;
   events: string[];
   is_active: boolean;
   is_demo_sink: boolean;
@@ -82,8 +80,23 @@ export function DevelopersConsole({
   const { locale, dict } = useI18n();
   const [tab, setTab] = useState<'keys' | 'webhooks'>('webhooks');
   const [keys, setKeys] = useState(initialKeys);
+  const [prevInitialKeys, setPrevInitialKeys] = useState(initialKeys);
+  if (prevInitialKeys !== initialKeys) {
+    setPrevInitialKeys(initialKeys);
+    setKeys(initialKeys);
+  }
   const [webhooks, setWebhooks] = useState(initialWebhooks);
+  const [prevInitialWebhooks, setPrevInitialWebhooks] = useState(initialWebhooks);
+  if (prevInitialWebhooks !== initialWebhooks) {
+    setPrevInitialWebhooks(initialWebhooks);
+    setWebhooks(initialWebhooks);
+  }
   const [deliveries, setDeliveries] = useState(initialDeliveries);
+  const [prevInitialDeliveries, setPrevInitialDeliveries] = useState(initialDeliveries);
+  if (prevInitialDeliveries !== initialDeliveries) {
+    setPrevInitialDeliveries(initialDeliveries);
+    setDeliveries(initialDeliveries);
+  }
 
   // API key creation state
   const [keyName, setKeyName] = useState('');
@@ -102,12 +115,17 @@ export function DevelopersConsole({
     'webhook.test',
   ]);
   const [creatingHook, setCreatingHook] = useState(false);
-  const [revealedSecrets, setRevealedSecrets] = useState<Set<string>>(new Set());
+  const [revealedSecret, setRevealedSecret] = useState<string | null>(null);
   const [testingHookId, setTestingHookId] = useState<string | null>(null);
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [expandedDeliveryId, setExpandedDeliveryId] = useState<string | null>(null);
 
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  const closeKeyModal = useCallback(() => setRevealedKey(null), []);
+  const closeSecretModal = useCallback(() => setRevealedSecret(null), []);
+  useDialogA11y(Boolean(revealedKey), closeKeyModal);
+  useDialogA11y(Boolean(revealedSecret), closeSecretModal);
 
   function notify(kind: 'ok' | 'err', text: string) {
     setToast({ kind, text });
@@ -115,9 +133,13 @@ export function DevelopersConsole({
   }
 
   async function copyText(id: string, text: string) {
-    await navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      notify('err', dict.common.errorGeneric);
+    }
   }
 
   if (!canManage) {
@@ -180,6 +202,7 @@ export function DevelopersConsole({
       return;
     }
     setWebhooks((prev) => [res.webhook, ...prev]);
+    if (res.secret) setRevealedSecret(res.secret);
     if (!isDemoWorkspace) setWebhookUrl('');
     notify('ok', dict.developers.webhookCreated);
   }
@@ -214,15 +237,23 @@ export function DevelopersConsole({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ webhookId }),
       });
-      const data = await res.json();
-      if (data.delivery) {
-        setDeliveries((prev) => [data.delivery, ...prev]);
+      let data: { ok?: boolean; delivery?: DeliveryView; error?: string } | null = null;
+      try {
+        data = (await res.json()) as { ok?: boolean; delivery?: DeliveryView; error?: string };
+      } catch {
+        data = null;
+      }
+      if (data?.delivery) {
+        setDeliveries((prev) => [data.delivery!, ...prev]);
         setExpandedDeliveryId(data.delivery.id);
       }
-      notify(
-        data.ok ? 'ok' : 'err',
-        data.ok ? dict.developers.testSentSuccess : dict.developers.testSentFailed,
-      );
+      if (!res.ok || !data?.ok) {
+        notify('err', data?.error || dict.developers.testSentFailed);
+        return;
+      }
+      notify('ok', dict.developers.testSentSuccess);
+    } catch {
+      notify('err', dict.developers.testSentFailed);
     } finally {
       setTestingHookId(null);
     }
@@ -236,14 +267,22 @@ export function DevelopersConsole({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ deliveryId }),
       });
-      const data = await res.json();
-      if (data.delivery) {
-        setDeliveries((prev) => [data.delivery, ...prev]);
+      let data: { ok?: boolean; delivery?: DeliveryView; error?: string } | null = null;
+      try {
+        data = (await res.json()) as { ok?: boolean; delivery?: DeliveryView; error?: string };
+      } catch {
+        data = null;
       }
-      notify(
-        data.ok ? 'ok' : 'err',
-        data.ok ? dict.developers.testSentSuccess : dict.developers.testSentFailed,
-      );
+      if (data?.delivery) {
+        setDeliveries((prev) => [data.delivery!, ...prev]);
+      }
+      if (!res.ok || !data?.ok) {
+        notify('err', data?.error || dict.developers.testSentFailed);
+        return;
+      }
+      notify('ok', dict.developers.testSentSuccess);
+    } catch {
+      notify('err', dict.developers.testSentFailed);
     } finally {
       setRetryingId(null);
     }
@@ -315,7 +354,7 @@ export function DevelopersConsole({
                     return (
                       <label
                         key={scope}
-                        className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs cursor-pointer focus-within:outline-2 focus-within:outline-[var(--accent)] focus-within:outline-offset-2 ${
                           checked
                             ? 'border-[var(--btn-primary-bg)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)]'
                             : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink-secondary)]'
@@ -462,7 +501,7 @@ export function DevelopersConsole({
                   return (
                     <label
                       key={ev}
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs cursor-pointer focus-within:outline-2 focus-within:outline-[var(--accent)] focus-within:outline-offset-2 ${
                         checked
                           ? 'border-[var(--btn-primary-bg)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)]'
                           : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink-secondary)]'
@@ -502,101 +541,74 @@ export function DevelopersConsole({
                 {dict.developers.noWebhooks}
               </p>
             ) : (
-              webhooks.map((hook) => {
-                const isRevealed = revealedSecrets.has(hook.id);
-                return (
-                  <div
-                    key={hook.id}
-                    className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <code className="truncate font-mono text-xs font-medium text-[var(--ink)]">
-                            {hook.url}
-                          </code>
-                          {hook.is_demo_sink ? (
-                            <span className="rounded border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--accent-ink)]">
-                              {dict.developers.demoSinkLabel}
-                            </span>
-                          ) : null}
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                              hook.is_active
-                                ? 'bg-[var(--success-soft)] text-[var(--success)]'
-                                : 'bg-[var(--surface-muted)] text-[var(--ink-muted)]'
-                            }`}
-                          >
-                            {hook.is_active ? dict.common.active : dict.common.inactive}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5 text-[11px] font-mono text-[var(--ink-muted)]">
-                          {hook.events.map((ev) => (
-                            <span key={ev} className="rounded bg-[var(--surface-muted)] px-1.5 py-0.5">
-                              {ev}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
+              webhooks.map((hook) => (
+                <div
+                  key={hook.id}
+                  className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="w-full min-w-0 space-y-1 sm:w-auto sm:flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={testingHookId === hook.id}
-                          onClick={() => void handleSendTest(hook.id)}
-                          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--surface-muted)] cursor-pointer"
+                        <code className="block max-w-full truncate font-mono text-xs font-medium text-[var(--ink)]">
+                          {hook.url}
+                        </code>
+                        {hook.is_demo_sink ? (
+                          <span className="rounded border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--accent-ink)]">
+                            {dict.developers.demoSinkLabel}
+                          </span>
+                        ) : null}
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                            hook.is_active
+                              ? 'bg-[var(--success-soft)] text-[var(--success)]'
+                              : 'bg-[var(--surface-muted)] text-[var(--ink-muted)]'
+                          }`}
                         >
-                          {testingHookId === hook.id ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <Send className="h-3.5 w-3.5" />
-                          )}
-                          {dict.developers.sendTest}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleToggleHook(hook)}
-                          className="rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--surface-muted)] cursor-pointer"
-                        >
-                          {hook.is_active ? dict.common.inactive : dict.common.active}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteHook(hook.id)}
-                          aria-label={dict.common.delete}
-                          className="rounded-md p-1.5 text-[var(--danger)] hover:bg-[var(--danger-soft)] cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                          {hook.is_active ? dict.common.active : dict.common.inactive}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 text-[11px] font-mono text-[var(--ink-muted)]">
+                        {hook.events.map((ev) => (
+                          <span key={ev} className="rounded bg-[var(--surface-muted)] px-1.5 py-0.5">
+                            {ev}
+                          </span>
+                        ))}
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs">
-                      <span className="font-medium text-[var(--ink-secondary)]">
-                        {dict.developers.webhookSecret}:
-                      </span>
-                      <code className="font-mono text-[11px] text-[var(--ink)]">
-                        {isRevealed ? hook.secret : 'whsec_••••••••••••••••••••••••'}
-                      </code>
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={() =>
-                          setRevealedSecrets((prev) => {
-                            const next = new Set(prev);
-                            if (next.has(hook.id)) next.delete(hook.id);
-                            else next.add(hook.id);
-                            return next;
-                          })
-                        }
-                        className="ml-auto inline-flex items-center gap-1 text-[var(--ink-secondary)] hover:text-[var(--ink)] cursor-pointer"
+                        disabled={testingHookId === hook.id}
+                        onClick={() => void handleSendTest(hook.id)}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--surface-muted)] cursor-pointer"
                       >
-                        {isRevealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                        {isRevealed ? dict.developers.hideSecret : dict.developers.revealSecret}
+                        {testingHookId === hook.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Send className="h-3.5 w-3.5" />
+                        )}
+                        {dict.developers.sendTest}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleHook(hook)}
+                        className="rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--surface-muted)] cursor-pointer"
+                      >
+                        {hook.is_active ? dict.common.inactive : dict.common.active}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteHook(hook.id)}
+                        aria-label={dict.common.delete}
+                        className="rounded-md p-1.5 text-[var(--danger)] hover:bg-[var(--danger-soft)] cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
-                );
-              })
+                </div>
+              ))
             )}
           </div>
 
@@ -721,6 +733,50 @@ export function DevelopersConsole({
               >
                 {copiedId === 'newkey' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copiedId === 'newkey' ? dict.common.copied : dict.common.copy}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Show-once Webhook signing secret modal */}
+      {revealedSecret ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={closeSecretModal}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={dict.developers.webhookSecretCreatedTitle}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-6 shadow-xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold">{dict.developers.webhookSecretCreatedTitle}</h2>
+              <button
+                type="button"
+                onClick={closeSecretModal}
+                aria-label={dict.common.close}
+                className="rounded p-1 text-[var(--ink-muted)] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-xs text-[var(--warning-ink)] rounded-lg border border-[var(--warning-border)] bg-[var(--warning-soft)] p-3">
+              {dict.developers.webhookSecretCreatedWarning}
+            </p>
+            <div className="flex items-center gap-2">
+              <code className="flex-1 overflow-x-auto rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3 py-2 font-mono text-xs">
+                {revealedSecret}
+              </code>
+              <button
+                type="button"
+                onClick={() => void copyText('newsecret', revealedSecret)}
+                className="inline-flex items-center gap-1 rounded-lg bg-[var(--btn-primary-bg)] px-3 py-2 text-xs font-medium text-[var(--btn-primary-ink)] cursor-pointer"
+              >
+                {copiedId === 'newsecret' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedId === 'newsecret' ? dict.common.copied : dict.common.copy}
               </button>
             </div>
           </div>

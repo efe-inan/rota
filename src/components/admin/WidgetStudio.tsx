@@ -65,9 +65,14 @@ export function WidgetStudio({
   }
 
   async function copySnippet() {
-    await navigator.clipboard.writeText(snippet);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setToast({ kind: 'err', text: dict.common.errorGeneric });
+      setTimeout(() => setToast(null), 3000);
+    }
   }
 
   const isDarkPreview = theme === 'dark';
@@ -111,6 +116,7 @@ export function WidgetStudio({
                 />
                 <input
                   type="text"
+                  aria-label={dict.widgetStudio.accentColor}
                   disabled={!canManage}
                   value={accentColor}
                   onChange={(e) => setAccentColor(e.target.value)}

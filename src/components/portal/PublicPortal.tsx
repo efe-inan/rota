@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ChevronUp,
@@ -17,6 +17,7 @@ import { LogoMark } from '@/components/shared/LogoMark';
 import { LocaleToggle } from '@/components/shared/LocaleToggle';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { AuthorLinks } from '@/components/shared/AuthorLinks';
+import { useDialogA11y } from '@/components/shared/useDialogA11y';
 import {
   CategoryBadge,
   ReleaseLabelBadge,
@@ -76,7 +77,17 @@ export function PublicPortal({
   const { locale, dict } = useI18n();
   const [tab, setTab] = useState<'feedback' | 'roadmap' | 'changelog'>('feedback');
   const [items, setItems] = useState(initialItems);
+  const [prevInitialItems, setPrevInitialItems] = useState(initialItems);
+  if (prevInitialItems !== initialItems) {
+    setPrevInitialItems(initialItems);
+    setItems(initialItems);
+  }
   const [comments, setComments] = useState(initialComments);
+  const [prevInitialComments, setPrevInitialComments] = useState(initialComments);
+  if (prevInitialComments !== initialComments) {
+    setPrevInitialComments(initialComments);
+    setComments(initialComments);
+  }
   const [votedIds, setVotedIds] = useState<Set<string>>(() => new Set(initialVotedIds));
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -92,7 +103,11 @@ export function PublicPortal({
   const [authorName, setAuthorName] = useState('');
   const [authorEmail, setAuthorEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const votingInFlight = useRef<Set<string>>(new Set());
+
+  useDialogA11y(submitOpen, () => setSubmitOpen(false));
 
   function notify(text: string) {
     setToast(text);
@@ -117,6 +132,9 @@ export function PublicPortal({
   }, [categoryFilter, items, query, sortBy]);
 
   async function toggleVote(feedbackId: string) {
+    if (votingInFlight.current.has(feedbackId)) return;
+    votingInFlight.current.add(feedbackId);
+
     const wasVoted = votedIds.has(feedbackId);
     const prevItems = items;
     const prevVoted = new Set(votedIds);
@@ -144,10 +162,18 @@ export function PublicPortal({
       setItems((curr) =>
         curr.map((i) => (i.id === feedbackId ? { ...i, vote_count: data.voteCount } : i)),
       );
+      setVotedIds((curr) => {
+        const reconciled = new Set(curr);
+        if (data.voted) reconciled.add(feedbackId);
+        else reconciled.delete(feedbackId);
+        return reconciled;
+      });
     } catch {
       setItems(prevItems);
       setVotedIds(prevVoted);
       notify(dict.common.errorGeneric);
+    } finally {
+      votingInFlight.current.delete(feedbackId);
     }
   }
 
@@ -155,6 +181,7 @@ export function PublicPortal({
     e.preventDefault();
     if (!title.trim()) return;
     setSubmitting(true);
+    setSubmitError(null);
     try {
       const res = await fetch('/api/portal/feedback', {
         method: 'POST',
@@ -168,9 +195,9 @@ export function PublicPortal({
           authorEmail: authorEmail.trim() || undefined,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        notify(data.error || dict.common.errorGeneric);
+        setSubmitError(data.error || dict.common.errorGeneric);
         return;
       }
       setItems((prev) => [data.item, ...prev]);
@@ -180,6 +207,8 @@ export function PublicPortal({
       setAuthorEmail('');
       setSubmitOpen(false);
       notify(dict.portal.submittedSuccess);
+    } catch {
+      setSubmitError(dict.common.errorGeneric);
     } finally {
       setSubmitting(false);
     }
@@ -194,13 +223,15 @@ export function PublicPortal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ feedbackId, body: commentBody.trim() }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         notify(data.error || dict.common.errorGeneric);
         return;
       }
       setComments((prev) => [...prev, data.comment]);
       setCommentBody('');
+    } catch {
+      notify(dict.common.errorGeneric);
     } finally {
       setPostingComment(false);
     }
@@ -267,7 +298,7 @@ export function PublicPortal({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-7 lg:px-6">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 py-7 focus:outline-none lg:px-6">
         {tab === 'feedback' ? (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -277,11 +308,13 @@ export function PublicPortal({
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
+                  aria-label={dict.feedback.searchPlaceholder}
                   placeholder={dict.feedback.searchPlaceholder}
                   className="w-full rounded-lg border border-[var(--border)] bg-[var(--input-bg)] py-2 pr-3 pl-9 text-sm text-[var(--ink)]"
                 />
               </div>
               <select
+                aria-label={dict.feedback.filterCategory}
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className="rounded-lg border border-[var(--border)] bg-[var(--input-bg)] px-2.5 py-2 text-xs font-medium text-[var(--ink)]"
@@ -296,6 +329,7 @@ export function PublicPortal({
                 ))}
               </select>
               <select
+                aria-label={dict.feedback.sortLabel}
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as 'votes' | 'newest')}
                 className="rounded-lg border border-[var(--border)] bg-[var(--input-bg)] px-2.5 py-2 text-xs font-medium text-[var(--ink)]"
@@ -326,7 +360,7 @@ export function PublicPortal({
                           aria-label={`${isVoted ? dict.portal.upvoted : dict.portal.upvote}: ${item.title}`}
                           className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg border transition-colors cursor-pointer ${
                             isVoted
-                              ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                              ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
                               : 'border-[var(--border-strong)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--ink)]'
                           }`}
                         >
@@ -384,7 +418,7 @@ export function PublicPortal({
                                       <div className="flex items-center gap-1.5 font-medium text-[var(--ink)]">
                                         {c.author_name}
                                         {c.is_official ? (
-                                          <span className="inline-flex items-center gap-0.5 rounded bg-[var(--accent)] px-1.5 py-0.5 text-[10px] text-white">
+                                          <span className="inline-flex items-center gap-0.5 rounded bg-[var(--accent-btn-bg)] px-1.5 py-0.5 text-[10px] text-white">
                                             <ShieldCheck className="h-2.5 w-2.5" />
                                             {dict.common.official}
                                           </span>
@@ -399,11 +433,12 @@ export function PublicPortal({
                               )}
 
                               {isSignedIn ? (
-                                <div className="flex gap-2 pt-1">
+                                <div className="flex flex-col gap-2 pt-1 sm:flex-row">
                                   <input
                                     type="text"
                                     value={commentBody}
                                     onChange={(e) => setCommentBody(e.target.value)}
+                                    aria-label={dict.feedback.commentPlaceholder}
                                     placeholder={dict.feedback.commentPlaceholder}
                                     className="flex-1 rounded-md border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 py-1.5 text-xs text-[var(--ink)]"
                                   />
@@ -475,9 +510,11 @@ export function PublicPortal({
                             <button
                               type="button"
                               onClick={() => void toggleVote(item.id)}
+                              aria-pressed={isVoted}
+                              aria-label={`${isVoted ? dict.portal.upvoted : dict.portal.upvote}: ${item.title}`}
                               className={`flex shrink-0 items-center gap-0.5 rounded border px-1.5 py-1 text-xs font-semibold tabular-nums cursor-pointer ${
                                 isVoted
-                                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
                                   : 'border-[var(--border)] bg-[var(--bg)] text-[var(--ink)]'
                               }`}
                             >
@@ -614,7 +651,7 @@ export function PublicPortal({
                   ))}
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div>
                   <label htmlFor="p-name" className="block text-xs font-medium">
                     {dict.portal.yourName}
@@ -639,6 +676,14 @@ export function PublicPortal({
                   />
                 </div>
               </div>
+              {submitError ? (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]"
+                >
+                  {submitError}
+                </p>
+              ) : null}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -650,7 +695,7 @@ export function PublicPortal({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-medium text-white disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-btn-bg)] px-3.5 py-2 text-xs font-medium text-white hover:bg-[var(--accent-btn-hover)] disabled:opacity-60 cursor-pointer"
                 >
                   {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                   {dict.portal.submitFeedback}

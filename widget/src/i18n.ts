@@ -14,6 +14,7 @@ export interface WidgetStrings {
   catFeature: string;
   catBug: string;
   catImprovement: string;
+  catIntegration: string;
   emailLabel: string;
   emailPlaceholder: string;
   submit: string;
@@ -42,6 +43,7 @@ export const WIDGET_DICT: Record<WidgetLang, WidgetStrings> = {
     catFeature: 'Feature',
     catBug: 'Bug',
     catImprovement: 'Improvement',
+    catIntegration: 'Integration',
     emailLabel: 'Email (optional)',
     emailPlaceholder: 'you@company.com',
     submit: 'Send feedback',
@@ -68,6 +70,7 @@ export const WIDGET_DICT: Record<WidgetLang, WidgetStrings> = {
     catFeature: 'Özellik',
     catBug: 'Hata',
     catImprovement: 'İyileştirme',
+    catIntegration: 'Entegrasyon',
     emailLabel: 'E-posta (opsiyonel)',
     emailPlaceholder: 'sen@sirket.com',
     submit: 'Gönder',

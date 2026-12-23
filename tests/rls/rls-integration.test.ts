@@ -356,4 +356,49 @@ describe.skipIf(!hasRealServiceKey)('PostgreSQL RLS & trigger integration', () =
       });
     expect(badWebhook.error).not.toBeNull();
   });
+
+  it('prevents cross-tenant project_id mismatch, forged vote_count inserts, profile.is_demo updates, and webhooks.secret reads', async () => {
+    const crossKey = await ownerBClient.from('api_keys').insert({
+      workspace_id: wsBId,
+      project_id: projAId,
+      name: 'Cross-Tenant Attack Key',
+      key_prefix: 'rota_live_evil00',
+      key_hash: `evil_hash_${suffix}_${randomUUID()}`,
+      scopes: ['feedback:read'],
+      created_by: (await ownerBClient.auth.getUser()).data.user!.id,
+    });
+    expect(crossKey.error).not.toBeNull();
+
+    const crossHook = await ownerBClient.from('webhooks').insert({
+      workspace_id: wsBId,
+      project_id: projAId,
+      url: 'https://hooks.example.com/evil',
+      secret: `whsec_evil_${suffix}`,
+      events: ['feedback.created'],
+    });
+    expect(crossHook.error).not.toBeNull();
+
+    const forgedInsert = await memberAClient.from('feedback_items').insert({
+      project_id: projAId,
+      title: 'Forged vote count',
+      vote_count: 5000,
+    });
+    expect(forgedInsert.error).not.toBeNull();
+
+    const uid = (await memberAClient.auth.getUser()).data.user!.id;
+    const demoFlag = await memberAClient
+      .from('profiles')
+      .update({ is_demo: true })
+      .eq('id', uid);
+    expect(demoFlag.error).not.toBeNull();
+
+    const secretRead = await ownerAClient
+      .from('webhooks')
+      .select('secret')
+      .eq('id', webhookAId);
+    expect(secretRead.error).not.toBeNull();
+
+    const anonProjects = await anon.from('projects').select('id');
+    expect(anonProjects.error).not.toBeNull();
+  });
 });

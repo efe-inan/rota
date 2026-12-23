@@ -29,12 +29,14 @@ export default async function DevelopersPage({
         .from('api_keys')
         .select('id, name, key_prefix, scopes, last_used_at, revoked_at, created_at')
         .eq('workspace_id', ctx.workspace.id)
-        .order('created_at', { ascending: false }),
+        .order('created_at', { ascending: false })
+        .limit(100),
       supabase
         .from('webhooks')
-        .select('id, url, secret, events, is_active, is_demo_sink, created_at')
+        .select('id, url, events, is_active, is_demo_sink, created_at')
         .eq('workspace_id', ctx.workspace.id)
-        .order('created_at', { ascending: false }),
+        .order('created_at', { ascending: false })
+        .limit(50),
     ]);
 
     keys = k ?? [];

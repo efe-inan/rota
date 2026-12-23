@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/server';
 import { authenticateApiRequest } from '@/lib/api/auth-key';
@@ -11,7 +11,7 @@ const createSchema = z.object({
   category: z.enum(['feature', 'bug', 'improvement', 'integration']).default('feature'),
   status: z.enum(['open', 'planned', 'in_progress', 'shipped', 'closed']).default('open'),
   authorName: z.string().trim().max(80).optional(),
-  authorEmail: z.string().trim().email().max(160).optional(),
+  authorEmail: z.string().trim().email().max(160).optional().or(z.literal('')),
 });
 
 export async function GET(request: Request) {
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
       status: parsed.data.status,
       source: 'api',
       author_name: parsed.data.authorName ?? null,
-      author_email: parsed.data.authorEmail ?? null,
+      author_email: parsed.data.authorEmail || null,
     })
     .select('id, title, description, status, category, vote_count, source, author_name, created_at')
     .single();
@@ -78,17 +78,20 @@ export async function POST(request: Request) {
     );
   }
 
-  await dispatchProjectEvent({
-    projectId: auth.projectId,
-    event: 'feedback.created',
-    appOrigin: getAppOrigin(request),
-    data: {
-      id: created.id,
-      title: created.title,
-      status: created.status,
-      category: created.category,
-      source: 'api',
-    },
+  const origin = getAppOrigin(request);
+  after(async () => {
+    await dispatchProjectEvent({
+      projectId: auth.projectId,
+      event: 'feedback.created',
+      appOrigin: origin,
+      data: {
+        id: created.id,
+        title: created.title,
+        status: created.status,
+        category: created.category,
+        source: 'api',
+      },
+    });
   });
 
   return NextResponse.json({ data: created }, { status: 201, headers: auth.headers });

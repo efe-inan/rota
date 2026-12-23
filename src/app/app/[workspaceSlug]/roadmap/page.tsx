@@ -16,7 +16,8 @@ export default async function RoadmapPage({
     .select('id, title, description, status, category, vote_count, author_name, source, created_at')
     .eq('project_id', ctx.project.id)
     .in('status', ['planned', 'in_progress', 'shipped'])
-    .order('vote_count', { ascending: false });
+    .order('vote_count', { ascending: false })
+    .limit(100);
 
   return <RoadmapBoard workspaceSlug={ctx.workspace.slug} initialItems={items ?? []} />;
 }

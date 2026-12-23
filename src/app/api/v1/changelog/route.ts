@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/server';
 import { authenticateApiRequest } from '@/lib/api/auth-key';
@@ -72,16 +72,19 @@ export async function POST(request: Request) {
   }
 
   if (isPublished) {
-    await dispatchProjectEvent({
-      projectId: auth.projectId,
-      event: 'changelog.published',
-      appOrigin: getAppOrigin(request),
-      data: {
-        id: created.id,
-        title: created.title,
-        version: created.version,
-        label: created.label,
-      },
+    const origin = getAppOrigin(request);
+    after(async () => {
+      await dispatchProjectEvent({
+        projectId: auth.projectId,
+        event: 'changelog.published',
+        appOrigin: origin,
+        data: {
+          id: created.id,
+          title: created.title,
+          version: created.version,
+          label: created.label,
+        },
+      });
     });
   }
 

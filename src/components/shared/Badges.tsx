@@ -7,7 +7,7 @@ const STATUS_STYLES: Record<string, string> = {
   planned: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-800',
   in_progress: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
   shipped: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
-  closed: 'bg-stone-100 text-stone-500 border-stone-200 dark:bg-zinc-900 dark:text-zinc-400 dark:border-zinc-800',
+  closed: 'bg-stone-100 text-stone-600 border-stone-200 dark:bg-zinc-900 dark:text-zinc-400 dark:border-zinc-800',
 };
 
 const CATEGORY_STYLES: Record<string, string> = {

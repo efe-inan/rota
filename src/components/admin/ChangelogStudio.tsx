@@ -32,6 +32,11 @@ export function ChangelogStudio({
 }) {
   const { locale, dict } = useI18n();
   const [entries, setEntries] = useState(initialEntries);
+  const [prevInitialEntries, setPrevInitialEntries] = useState(initialEntries);
+  if (prevInitialEntries !== initialEntries) {
+    setPrevInitialEntries(initialEntries);
+    setEntries(initialEntries);
+  }
   const [selectedId, setSelectedId] = useState<string | null>(initialEntries[0]?.id ?? null);
   const [isNew, setIsNew] = useState(initialEntries.length === 0);
 
@@ -45,6 +50,7 @@ export function ChangelogStudio({
   const [bodyMd, setBodyMd] = useState(active?.body_md ?? '');
   const [tab, setTab] = useState<'write' | 'preview'>('write');
   const [previewHtml, setPreviewHtml] = useState('');
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
@@ -77,8 +83,13 @@ export function ChangelogStudio({
 
   async function openPreview() {
     setTab('preview');
-    const html = await previewMarkdownAction(bodyMd);
-    setPreviewHtml(html);
+    setPreviewLoading(true);
+    try {
+      const html = await previewMarkdownAction(bodyMd);
+      setPreviewHtml(html);
+    } finally {
+      setPreviewLoading(false);
+    }
   }
 
   async function handleSave(status: 'draft' | 'published') {
@@ -296,6 +307,11 @@ export function ChangelogStudio({
                 placeholder={dict.changelog.markdownPlaceholder}
                 className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] p-3 font-mono text-xs leading-relaxed text-[var(--ink)]"
               />
+            ) : previewLoading ? (
+              <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4 text-xs text-[var(--ink-muted)]">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                {dict.common.loading}
+              </div>
             ) : (
               <div
                 className="rota-prose min-h-[220px] rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4"
@@ -321,7 +337,7 @@ export function ChangelogStudio({
                 type="button"
                 disabled={saving || !title.trim()}
                 onClick={() => void handleSave('published')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-btn-bg)] px-3.5 py-2 text-xs font-medium text-white hover:bg-[var(--accent-btn-hover)] disabled:opacity-50 cursor-pointer"
               >
                 {saving ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

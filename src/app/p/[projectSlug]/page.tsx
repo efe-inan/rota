@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { createAdminClient, getAuthenticatedUser } from '@/lib/supabase/server';
@@ -8,6 +9,35 @@ import {
   verifySignedVoterToken,
 } from '@/lib/security/voter-cookie';
 import { PublicPortal } from '@/components/portal/PublicPortal';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ projectSlug: string }>;
+}): Promise<Metadata> {
+  const { projectSlug } = await params;
+  const admin = createAdminClient();
+  const { data: project } = await admin
+    .from('projects')
+    .select('name, slug')
+    .eq('slug', projectSlug)
+    .maybeSingle();
+
+  if (!project) {
+    return { title: 'Portal not found', robots: { index: false, follow: false } };
+  }
+  const desc = `Submit feedback, upvote requests, and track the public roadmap and changelog for ${project.name}.`;
+  return {
+    title: `${project.name} — Feedback & Roadmap`,
+    description: desc,
+    alternates: { canonical: `/p/${project.slug}` },
+    openGraph: {
+      title: `${project.name} — Feedback & Roadmap`,
+      description: desc,
+      url: `/p/${project.slug}`,
+    },
+  };
+}
 
 export default async function PublicPortalPage({
   params,
@@ -32,13 +62,15 @@ export default async function PublicPortalPage({
       .from('feedback_items')
       .select('id, title, description, status, category, vote_count, author_name, source, created_at')
       .eq('project_id', project.id)
-      .order('vote_count', { ascending: false }),
+      .order('vote_count', { ascending: false })
+      .limit(100),
     admin
       .from('changelog_entries')
       .select('id, title, version, label, body_md, published_at')
       .eq('project_id', project.id)
       .eq('status', 'published')
-      .order('published_at', { ascending: false }),
+      .order('published_at', { ascending: false })
+      .limit(50),
     getAuthenticatedUser(),
   ]);
 

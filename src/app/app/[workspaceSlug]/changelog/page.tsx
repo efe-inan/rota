@@ -15,7 +15,8 @@ export default async function ChangelogPage({
     .from('changelog_entries')
     .select('id, title, version, label, body_md, status, published_at, created_at')
     .eq('project_id', ctx.project.id)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .limit(100);
 
   return <ChangelogStudio workspaceSlug={ctx.workspace.slug} initialEntries={entries ?? []} />;
 }

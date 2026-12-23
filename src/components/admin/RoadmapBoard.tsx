@@ -25,6 +25,11 @@ export function RoadmapBoard({
 }) {
   const { dict } = useI18n();
   const [items, setItems] = useState(initialItems);
+  const [prevInitialItems, setPrevInitialItems] = useState(initialItems);
+  if (prevInitialItems !== initialItems) {
+    setPrevInitialItems(initialItems);
+    setItems(initialItems);
+  }
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   function notify(kind: 'ok' | 'err', text: string) {

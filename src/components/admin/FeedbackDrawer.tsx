@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Loader2, MessageSquare, Send, ShieldCheck, ThumbsUp, X } from 'lucide-react';
 import { useI18n } from '@/i18n/provider';
 import { CategoryBadge } from '@/components/shared/Badges';
+import { useDialogA11y } from '@/components/shared/useDialogA11y';
 import { addOfficialCommentAction } from '@/app/app/[workspaceSlug]/feedback/actions';
 
 export interface FeedbackCommentView {
@@ -48,6 +49,8 @@ export function FeedbackDrawer({
   const [body, setBody] = useState('');
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useDialogA11y(Boolean(item), onClose);
 
   if (!item) return null;
 
@@ -161,7 +164,7 @@ export function FeedbackDrawer({
                       <span className="flex items-center gap-1.5 font-medium text-[var(--ink)]">
                         {c.author_name}
                         {c.is_official ? (
-                          <span className="inline-flex items-center gap-1 rounded bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-medium text-white">
+                          <span className="inline-flex items-center gap-1 rounded bg-[var(--accent-btn-bg)] px-1.5 py-0.5 text-[10px] font-medium text-white">
                             <ShieldCheck className="h-2.5 w-2.5" />
                             {dict.common.official}
                           </span>
@@ -192,6 +195,7 @@ export function FeedbackDrawer({
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder={dict.feedback.commentPlaceholder}
+            aria-label={dict.feedback.commentPlaceholder}
             rows={3}
             className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]"
           />

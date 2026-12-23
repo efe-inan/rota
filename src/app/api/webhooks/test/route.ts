@@ -18,21 +18,21 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: 'Invalid webhook ID' }, { status: 400 });
 
-  // RLS ensures only admin/owner of the webhook's workspace can read it
+  // Verify admin/owner access via RLS (without requesting restricted secret column)
   const supabase = await createServerSupabaseClient();
-  const { data: hook } = await supabase
+  const { data: hookMeta } = await supabase
     .from('webhooks')
-    .select('id, workspace_id, project_id, url, secret, is_demo_sink, workspaces ( is_demo )')
+    .select('id, workspace_id, project_id, url, is_demo_sink, workspaces ( is_demo )')
     .eq('id', parsed.data.webhookId)
     .maybeSingle();
 
-  if (!hook) {
+  if (!hookMeta) {
     return NextResponse.json({ error: 'Webhook not found or forbidden.' }, { status: 404 });
   }
 
   const admin = createAdminClient();
   const { data: rl, error: rlErr } = await admin.rpc('consume_rate_limit', {
-    p_key: `wh-test:${hook.workspace_id}`,
+    p_key: `wh-test:${hookMeta.workspace_id}`,
     p_limit: 10,
     p_window_seconds: 60,
   });
@@ -40,11 +40,23 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Rate limit service unavailable.' }, { status: 503 });
   }
   if (rl?.[0] && !rl[0].allowed) {
-    return NextResponse.json({ error: 'Too many test deliveries. Please wait a minute.' }, { status: 429 });
+    return NextResponse.json(
+      { error: 'Too many test deliveries. Please wait a minute.' },
+      { status: 429 },
+    );
+  }
+
+  const { data: secretRow } = await admin
+    .from('webhooks')
+    .select('secret')
+    .eq('id', hookMeta.id)
+    .single();
+  if (!secretRow?.secret) {
+    return NextResponse.json({ error: 'Webhook secret not available.' }, { status: 500 });
   }
 
   const isDemoWorkspace = Boolean(
-    (hook.workspaces as unknown as { is_demo?: boolean } | null)?.is_demo,
+    (hookMeta.workspaces as unknown as { is_demo?: boolean } | null)?.is_demo,
   );
   const deliveryId = randomUUID();
   const payload = {
@@ -55,8 +67,8 @@ export async function POST(request: Request) {
   };
 
   const result = await deliverWebhook({
-    url: hook.url,
-    secret: hook.secret,
+    url: hookMeta.url,
+    secret: secretRow.secret,
     event: 'webhook.test',
     deliveryId,
     payload,
@@ -64,11 +76,11 @@ export async function POST(request: Request) {
     isDemoWorkspace,
   });
 
-  const { data: delivery } = await admin
+  const { data: delivery, error: insertErr } = await admin
     .from('webhook_deliveries')
     .insert({
       id: deliveryId,
-      webhook_id: hook.id,
+      webhook_id: hookMeta.id,
       event_type: 'webhook.test',
       payload: payload as unknown as NonNullable<Json>,
       signature: result.signature,
@@ -81,8 +93,12 @@ export async function POST(request: Request) {
     .select('*')
     .single();
 
-  return NextResponse.json({
-    ok: result.ok,
-    delivery,
-  });
+  if (insertErr) {
+    return NextResponse.json(
+      { error: 'Delivery executed but could not be logged.' },
+      { status: 500 },
+    );
+  }
+
+  return NextResponse.json({ ok: result.ok, delivery });
 }

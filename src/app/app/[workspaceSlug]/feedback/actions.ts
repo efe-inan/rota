@@ -1,5 +1,6 @@
 'use server';
 
+import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
@@ -62,17 +63,20 @@ export async function createFeedbackAction(
     return { ok: false as const, error: error?.message || 'Failed to create feedback.' };
   }
 
-  await dispatchProjectEvent({
-    projectId: ctx.project.id,
-    event: 'feedback.created',
-    appOrigin: getServerAppOrigin(),
-    data: {
-      id: created.id,
-      title: created.title,
-      status: created.status,
-      category: created.category,
-      source: created.source,
-    },
+  const appOrigin = getServerAppOrigin();
+  after(async () => {
+    await dispatchProjectEvent({
+      projectId: ctx.project.id,
+      event: 'feedback.created',
+      appOrigin,
+      data: {
+        id: created.id,
+        title: created.title,
+        status: created.status,
+        category: created.category,
+        source: created.source,
+      },
+    });
   });
 
   revalidatePath(`/app/${workspaceSlug}/feedback`);
@@ -115,16 +119,19 @@ export async function updateFeedbackStatusAction(
   }
 
   if (previous.status !== parsed.data.status) {
-    await dispatchProjectEvent({
-      projectId: ctx.project.id,
-      event: 'feedback.status_changed',
-      appOrigin: getServerAppOrigin(),
-      data: {
-        id: previous.id,
-        title: previous.title,
-        previousStatus: previous.status,
-        status: parsed.data.status,
-      },
+    const appOrigin = getServerAppOrigin();
+    after(async () => {
+      await dispatchProjectEvent({
+        projectId: ctx.project.id,
+        event: 'feedback.status_changed',
+        appOrigin,
+        data: {
+          id: previous.id,
+          title: previous.title,
+          previousStatus: previous.status,
+          status: parsed.data.status,
+        },
+      });
     });
   }
 

@@ -36,13 +36,28 @@ export async function updateGeneralSettingsAction(
   }
 
   const supabase = await createServerSupabaseClient();
+  const nextSlug = ctx.workspace.is_demo ? ctx.project.slug : parsed.data.projectSlug;
+
+  // Check slug uniqueness before updating workspace name to avoid partial commits
+  if (nextSlug !== ctx.project.slug) {
+    const admin = createAdminClient();
+    const { data: slugConflict } = await admin
+      .from('projects')
+      .select('id')
+      .eq('slug', nextSlug)
+      .neq('id', ctx.project.id)
+      .maybeSingle();
+    if (slugConflict) {
+      return { ok: false as const, error: 'That public portal slug is already taken.' };
+    }
+  }
+
   const { error: wsErr } = await supabase
     .from('workspaces')
     .update({ name: parsed.data.workspaceName })
     .eq('id', ctx.workspace.id);
   if (wsErr) return { ok: false as const, error: wsErr.message };
 
-  const nextSlug = ctx.workspace.is_demo ? ctx.project.slug : parsed.data.projectSlug;
   const { error: projErr } = await supabase
     .from('projects')
     .update({
@@ -64,6 +79,9 @@ export async function createInviteAction(
   const ctx = await getWorkspaceContext(workspaceSlug);
   if (ctx.workspace.is_demo) {
     return { ok: false as const, error: 'Invites are disabled in the live demo workspace.' };
+  }
+  if (!z.enum(['admin', 'member']).safeParse(role).success) {
+    return { ok: false as const, error: 'Invalid invite role.' };
   }
   if (!canPerform(ctx.role, 'invites:manage')) {
     return { ok: false as const, error: 'Unauthorized' };
@@ -99,6 +117,9 @@ export async function createInviteAction(
 }
 
 export async function revokeInviteAction(workspaceSlug: string, inviteId: string) {
+  if (!z.string().uuid().safeParse(inviteId).success) {
+    return { ok: false as const, error: 'Invalid invite ID.' };
+  }
   const ctx = await getWorkspaceContext(workspaceSlug);
   if (ctx.workspace.is_demo) {
     return { ok: false as const, error: 'Invites are disabled in the live demo workspace.' };
@@ -124,6 +145,12 @@ export async function updateMemberRoleAction(
   targetUserId: string,
   nextRole: WorkspaceRole,
 ) {
+  if (
+    !z.string().uuid().safeParse(targetUserId).success ||
+    !z.enum(['owner', 'admin', 'member']).safeParse(nextRole).success
+  ) {
+    return { ok: false as const, error: 'Invalid member or role.' };
+  }
   const ctx = await getWorkspaceContext(workspaceSlug);
   const admin = createAdminClient();
 

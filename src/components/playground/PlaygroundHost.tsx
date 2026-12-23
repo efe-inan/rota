@@ -62,9 +62,6 @@ export function PlaygroundHost({ projectKey }: { projectKey: string }) {
         border-radius: 0 !important;
         letter-spacing: 0.04em !important;
       }
-      body {
-        font-family: "Comic Sans MS", cursive !important;
-      }
     `;
     document.head.appendChild(style);
     return () => {

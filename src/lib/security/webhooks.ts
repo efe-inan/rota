@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
+import https from 'node:https';
 import { isIP } from 'node:net';
 
 export type WebhookEvent =
@@ -16,6 +17,12 @@ export const ALL_WEBHOOK_EVENTS: readonly WebhookEvent[] = [
 ] as const;
 
 export const DEMO_WEBHOOK_SINK_PATH = '/api/demo/webhook-sink';
+const MAX_RESPONSE_BYTES = 1024;
+
+export interface PinnedAddress {
+  address: string;
+  family: 4 | 6;
+}
 
 export function generateWebhookSecret(): string {
   return `whsec_${randomBytes(32).toString('hex')}`;
@@ -141,11 +148,8 @@ export function isPrivateOrReservedIp(rawIp: string): boolean {
   const groups = expandIpv6(ip);
   if (!groups || groups.length !== 8) return true;
 
-  const allZero = groups.every((g) => g === 0);
-  if (allZero) return true; // ::
-
-  const isLoopback = groups.slice(0, 7).every((g) => g === 0) && groups[7] === 1;
-  if (isLoopback) return true; // ::1
+  if (groups.every((g) => g === 0)) return true; // ::
+  if (groups.slice(0, 7).every((g) => g === 0) && groups[7] === 1) return true; // ::1
 
   // IPv4-mapped (::ffff:0:0/96) and deprecated IPv4-compatible (::/96) IPv6
   const isV4MappedOrCompatible =
@@ -182,7 +186,10 @@ export async function validateWebhookUrl(
     isDemoWorkspace?: boolean;
     resolveDns?: (host: string) => Promise<string[]>;
   },
-): Promise<{ ok: true; url: URL; isDemoSink: boolean } | { ok: false; reason: string }> {
+): Promise<
+  | { ok: true; url: URL; isDemoSink: boolean; pinnedAddress: PinnedAddress | null }
+  | { ok: false; reason: string }
+> {
   let parsed: URL;
   try {
     parsed = new URL(rawUrl);
@@ -199,23 +206,27 @@ export async function validateWebhookUrl(
     }
   }
 
-  const isDemoSink =
+  const matchesDemoSink =
     Boolean(demoSinkOrigin) &&
     parsed.origin === demoSinkOrigin &&
     parsed.pathname === DEMO_WEBHOOK_SINK_PATH;
 
   if (opts?.isDemoWorkspace) {
-    if (!isDemoSink) {
+    if (!matchesDemoSink) {
       return {
         ok: false,
         reason: `Demo workspace webhooks must target ${DEMO_WEBHOOK_SINK_PATH}.`,
       };
     }
-    return { ok: true, url: parsed, isDemoSink: true };
+    return { ok: true, url: parsed, isDemoSink: true, pinnedAddress: null };
   }
 
-  if (isDemoSink) {
-    return { ok: true, url: parsed, isDemoSink: true };
+  // Non-demo workspaces must never register the internal demo sink URL
+  if (matchesDemoSink || parsed.pathname === DEMO_WEBHOOK_SINK_PATH) {
+    return {
+      ok: false,
+      reason: 'The internal demo webhook sink is reserved for the demo workspace.',
+    };
   }
 
   if (parsed.protocol !== 'https:') {
@@ -231,11 +242,17 @@ export async function validateWebhookUrl(
     return { ok: false, reason: 'Localhost webhook targets are blocked.' };
   }
 
-  if (isIP(hostname) !== 0) {
+  const literalFamily = isIP(hostname);
+  if (literalFamily !== 0) {
     if (isPrivateOrReservedIp(hostname)) {
       return { ok: false, reason: 'Private or reserved IP targets are blocked.' };
     }
-    return { ok: true, url: parsed, isDemoSink: false };
+    return {
+      ok: true,
+      url: parsed,
+      isDemoSink: false,
+      pinnedAddress: { address: hostname, family: literalFamily === 6 ? 6 : 4 },
+    };
   }
 
   const resolver = opts?.resolveDns ?? defaultResolveDns;
@@ -256,7 +273,87 @@ export async function validateWebhookUrl(
     }
   }
 
-  return { ok: true, url: parsed, isDemoSink: false };
+  const primary = addresses[0];
+  const primaryFamily = isIP(primary) === 6 ? 6 : 4;
+  return {
+    ok: true,
+    url: parsed,
+    isDemoSink: false,
+    pinnedAddress: { address: primary, family: primaryFamily },
+  };
+}
+
+function postPinnedHttps(params: {
+  url: URL;
+  pinned: PinnedAddress;
+  rawBody: string;
+  headers: Record<string, string>;
+  timeoutMs: number;
+}): Promise<{ statusCode: number; responseBody: string; ok: boolean }> {
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      {
+        protocol: 'https:',
+        hostname: params.url.hostname.replace(/^\[|\]$/g, ''),
+        port: params.url.port ? Number(params.url.port) : 443,
+        path: `${params.url.pathname}${params.url.search}`,
+        method: 'POST',
+        headers: {
+          ...params.headers,
+          'Content-Length': String(Buffer.byteLength(params.rawBody, 'utf8')),
+        },
+        servername: params.url.hostname.replace(/^\[|\]$/g, ''),
+        timeout: params.timeoutMs,
+        lookup: (_hostname, _options, callback) => {
+          callback(null, params.pinned.address, params.pinned.family);
+        },
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        let received = 0;
+        let settled = false;
+
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          const statusCode = res.statusCode ?? 0;
+          const text = Buffer.concat(chunks).toString('utf8').slice(0, MAX_RESPONSE_BYTES);
+          resolve({
+            statusCode,
+            responseBody: text,
+            ok: statusCode >= 200 && statusCode < 300,
+          });
+        };
+
+        res.on('data', (chunk: Buffer) => {
+          const remaining = MAX_RESPONSE_BYTES - received;
+          if (remaining > 0) {
+            chunks.push(chunk.subarray(0, remaining));
+            received += Math.min(chunk.length, remaining);
+          }
+          if (received >= MAX_RESPONSE_BYTES) {
+            res.destroy();
+            finish();
+          }
+        });
+        res.on('end', finish);
+        res.on('close', finish);
+        res.on('error', (err) => {
+          if (!settled) {
+            settled = true;
+            reject(err);
+          }
+        });
+      },
+    );
+
+    req.on('timeout', () => {
+      req.destroy(new Error(`Webhook request timed out after ${params.timeoutMs}ms`));
+    });
+    req.on('error', reject);
+    req.write(params.rawBody);
+    req.end();
+  });
 }
 
 export async function deliverWebhook(params: {
@@ -279,6 +376,7 @@ export async function deliverWebhook(params: {
 }> {
   const rawBody = JSON.stringify(params.payload);
   const signed = signWebhookPayload(params.secret, rawBody);
+  const timeoutMs = params.timeoutMs ?? 5000;
 
   const check = await validateWebhookUrl(params.url, {
     allowDemoSinkOrigin: params.allowDemoSinkOrigin,
@@ -290,49 +388,71 @@ export async function deliverWebhook(params: {
     return {
       ok: false,
       statusCode: null,
-      responseBody: `Blocked: ${check.reason}`.slice(0, 1024),
+      responseBody: `Blocked: ${check.reason}`.slice(0, MAX_RESPONSE_BYTES),
       durationMs: 0,
       signature: signed.header,
     };
   }
 
-  const fetchFn = params.fetchImpl ?? fetch;
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'User-Agent': 'Rota-Webhooks/1.0',
+    'X-Rota-Event': params.event,
+    'X-Rota-Delivery-Id': params.deliveryId,
+    'X-Rota-Signature': signed.header,
+  };
+
   const started = Date.now();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), params.timeoutMs ?? 5000);
 
   try {
-    const res = await fetchFn(check.url.toString(), {
-      method: 'POST',
-      redirect: 'error',
-      signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        'User-Agent': 'Rota-Webhooks/1.0',
-        'X-Rota-Event': params.event,
-        'X-Rota-Delivery-Id': params.deliveryId,
-        'X-Rota-Signature': signed.header,
-      },
-      body: rawBody,
-    });
-    const text = (await res.text()).slice(0, 1024);
-    return {
-      ok: res.ok,
-      statusCode: res.status,
-      responseBody: text,
-      durationMs: Date.now() - started,
-      signature: signed.header,
-    };
+    // Use IP-pinned node:https for production external webhook targets to stop DNS rebinding TOCTOU
+    if (!params.fetchImpl && !check.isDemoSink && check.pinnedAddress) {
+      const pinnedRes = await postPinnedHttps({
+        url: check.url,
+        pinned: check.pinnedAddress,
+        rawBody,
+        headers,
+        timeoutMs,
+      });
+      return {
+        ok: pinnedRes.ok,
+        statusCode: pinnedRes.statusCode,
+        responseBody: pinnedRes.responseBody,
+        durationMs: Date.now() - started,
+        signature: signed.header,
+      };
+    }
+
+    const fetchFn = params.fetchImpl ?? fetch;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetchFn(check.url.toString(), {
+        method: 'POST',
+        redirect: 'error',
+        signal: controller.signal,
+        headers,
+        body: rawBody,
+      });
+      const text = (await res.text()).slice(0, MAX_RESPONSE_BYTES);
+      return {
+        ok: res.ok,
+        statusCode: res.status,
+        responseBody: text,
+        durationMs: Date.now() - started,
+        signature: signed.header,
+      };
+    } finally {
+      clearTimeout(timer);
+    }
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Network error';
     return {
       ok: false,
       statusCode: null,
-      responseBody: message.slice(0, 1024),
+      responseBody: message.slice(0, MAX_RESPONSE_BYTES),
       durationMs: Date.now() - started,
       signature: signed.header,
     };
-  } finally {
-    clearTimeout(timer);
   }
 }

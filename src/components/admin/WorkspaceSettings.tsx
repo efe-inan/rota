@@ -52,7 +52,17 @@ export function WorkspaceSettings({
   const [savingGeneral, setSavingGeneral] = useState(false);
 
   const [members, setMembers] = useState(initialMembers);
+  const [prevInitialMembers, setPrevInitialMembers] = useState(initialMembers);
+  if (prevInitialMembers !== initialMembers) {
+    setPrevInitialMembers(initialMembers);
+    setMembers(initialMembers);
+  }
   const [invites, setInvites] = useState(initialInvites);
+  const [prevInitialInvites, setPrevInitialInvites] = useState(initialInvites);
+  if (prevInitialInvites !== initialInvites) {
+    setPrevInitialInvites(initialInvites);
+    setInvites(initialInvites);
+  }
   const [inviteRole, setInviteRole] = useState<'admin' | 'member'>('member');
   const [generatedUrl, setGeneratedUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -130,9 +140,13 @@ export function WorkspaceSettings({
 
   async function copyUrl() {
     if (!generatedUrl) return;
-    await navigator.clipboard.writeText(generatedUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(generatedUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      notify('err', dict.common.errorGeneric);
+    }
   }
 
   return (
@@ -203,7 +217,9 @@ export function WorkspaceSettings({
               {dict.common.save}
             </button>
           </div>
-        ) : null}
+        ) : (
+          <p className="text-xs text-[var(--ink-muted)]">{dict.widgetStudio.adminOnlyHint}</p>
+        )}
       </form>
 
       {/* Team & Invites */}
@@ -262,7 +278,7 @@ export function WorkspaceSettings({
                 type="button"
                 disabled={creatingInvite}
                 onClick={() => void handleCreateInvite()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-btn-bg)] px-3.5 py-2 text-xs font-medium text-white hover:bg-[var(--accent-btn-hover)] disabled:opacity-60 cursor-pointer"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 {dict.settings.generateInvite}

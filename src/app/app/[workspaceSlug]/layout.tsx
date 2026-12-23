@@ -1,7 +1,13 @@
+import type { Metadata } from 'next';
 import { getWorkspaceContext } from '@/lib/workspace/context';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { DemoBanner } from '@/components/admin/DemoBanner';
+
+export const metadata: Metadata = {
+  title: 'Workspace',
+  robots: { index: false, follow: false },
+};
 
 export default async function WorkspaceLayout({
   params,

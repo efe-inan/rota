@@ -280,6 +280,9 @@ export const en: Dictionary = {
     webhookUrlPlaceholder: 'https://api.example.com/webhooks/rota',
     webhookEvents: 'Subscribed events',
     webhookSecret: 'Signing secret',
+    webhookSecretCreatedTitle: 'Copy your webhook signing secret now',
+    webhookSecretCreatedWarning:
+      'For security, this secret is shown only once after creation and cannot be viewed again.',
     revealSecret: 'Reveal',
     hideSecret: 'Hide',
     sendTest: 'Send test event',

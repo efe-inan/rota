@@ -39,11 +39,12 @@ export async function authenticateApiRequest(
 
   const { data: apiKey } = await admin
     .from('api_keys')
-    .select('id, workspace_id, project_id, scopes, revoked_at')
+    .select('id, workspace_id, project_id, scopes, revoked_at, projects!inner ( workspace_id )')
     .eq('key_hash', hash)
     .maybeSingle();
 
-  if (!apiKey || apiKey.revoked_at) {
+  const projectWsId = (apiKey?.projects as unknown as { workspace_id?: string } | null)?.workspace_id;
+  if (!apiKey || apiKey.revoked_at || projectWsId !== apiKey.workspace_id) {
     return {
       ok: false,
       response: NextResponse.json(

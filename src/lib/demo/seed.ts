@@ -245,10 +245,13 @@ async function seedProjectContents(
   }[];
 
   if (comments.length > 0) {
-    await admin.from('feedback_comments').insert(comments);
+    const { error: commentErr } = await admin.from('feedback_comments').insert(comments);
+    if (commentErr) {
+      throw new Error(`Seed comments failed: ${commentErr.message}`);
+    }
   }
 
-  await admin.from('changelog_entries').insert([
+  const { error: clErr } = await admin.from('changelog_entries').insert([
     {
       project_id: projectId,
       title: 'Shadow DOM Widget v1.2 with Bilingual Support',
@@ -294,9 +297,12 @@ async function seedProjectContents(
         '## Coming soon\n- Connect Linear teams per workspace.\n- Auto-update public roadmap columns when linked issues move to Done.',
     },
   ]);
+  if (clErr) {
+    throw new Error(`Seed changelog failed: ${clErr.message}`);
+  }
 
   const sampleKey = generateApiKey();
-  await admin.from('api_keys').insert({
+  const { error: keyErr } = await admin.from('api_keys').insert({
     workspace_id: workspaceId,
     project_id: projectId,
     name: 'Acme Cloud CI Bot (Sample)',
@@ -306,6 +312,9 @@ async function seedProjectContents(
     last_used_at: daysAgo(1),
     created_by: ownerUserId,
   });
+  if (keyErr) {
+    throw new Error(`Seed API key failed: ${keyErr.message}`);
+  }
 
   const sinkUrl = `${appOrigin}${DEMO_WEBHOOK_SINK_PATH}`;
   const secret = generateWebhookSecret();
@@ -340,7 +349,7 @@ async function seedProjectContents(
   };
   const s2 = signWebhookPayload(secret, JSON.stringify(p2));
 
-  await admin.from('webhook_deliveries').insert([
+  const { error: deliveryErr } = await admin.from('webhook_deliveries').insert([
     {
       webhook_id: hook.id,
       event_type: 'changelog.published',
@@ -366,6 +375,9 @@ async function seedProjectContents(
       created_at: daysAgo(1),
     },
   ]);
+  if (deliveryErr) {
+    throw new Error(`Seed webhook deliveries failed: ${deliveryErr.message}`);
+  }
 }
 
 export async function ensureDemoSeeded(appOrigin: string): Promise<{
@@ -478,17 +490,28 @@ export async function resetDemoWorkspace(appOrigin: string): Promise<void> {
   const admin = createAdminClient();
   const { userId, workspaceId, projectId } = await ensureDemoSeeded(appOrigin);
 
-  await admin.from('feedback_items').delete().eq('project_id', projectId);
-  await admin.from('changelog_entries').delete().eq('project_id', projectId);
-  await admin.from('api_keys').delete().eq('project_id', projectId);
-  await admin.from('webhooks').delete().eq('project_id', projectId);
-  await admin.from('workspace_invites').delete().eq('workspace_id', workspaceId);
-  // Remove any non-demo members that may have joined prior to hardening
-  await admin
-    .from('workspace_members')
-    .delete()
-    .eq('workspace_id', workspaceId)
-    .neq('user_id', userId);
+  const deleteSteps = [
+    ['feedback_items', await admin.from('feedback_items').delete().eq('project_id', projectId)],
+    ['changelog_entries', await admin.from('changelog_entries').delete().eq('project_id', projectId)],
+    ['api_keys', await admin.from('api_keys').delete().eq('project_id', projectId)],
+    ['webhooks', await admin.from('webhooks').delete().eq('project_id', projectId)],
+    ['workspace_invites', await admin.from('workspace_invites').delete().eq('workspace_id', workspaceId)],
+    // Remove any non-demo members that may have joined prior to hardening
+    [
+      'workspace_members',
+      await admin
+        .from('workspace_members')
+        .delete()
+        .eq('workspace_id', workspaceId)
+        .neq('user_id', userId),
+    ],
+  ] as const;
+
+  for (const [table, result] of deleteSteps) {
+    if (result.error) {
+      throw new Error(`Reset demo failed while clearing ${table}: ${result.error.message}`);
+    }
+  }
 
   await seedProjectContents(workspaceId, projectId, userId, appOrigin);
 }

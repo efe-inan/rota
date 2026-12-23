@@ -4,26 +4,13 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
+import { slugify } from '@/lib/http/origin';
 import { createWorkspaceAction } from '@/app/onboarding/actions';
 import { useI18n } from '@/i18n/provider';
 import { LogoMark } from '@/components/shared/LogoMark';
 import { LocaleToggle } from '@/components/shared/LocaleToggle';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { AuthorLinks } from '@/components/shared/AuthorLinks';
-
-function toSlug(raw: string): string {
-  return raw
-    .toLowerCase()
-    .replace(/ğ/g, 'g')
-    .replace(/ü/g, 'u')
-    .replace(/ş/g, 's')
-    .replace(/ı/g, 'i')
-    .replace(/ö/g, 'o')
-    .replace(/ç/g, 'c')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48);
-}
 
 export function OnboardingForm() {
   const { dict } = useI18n();
@@ -32,6 +19,7 @@ export function OnboardingForm() {
   const [workspaceSlug, setWorkspaceSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
   const [projectName, setProjectName] = useState('');
+  const [projectTouched, setProjectTouched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,7 +29,7 @@ export function OnboardingForm() {
     setError(null);
     const result = await createWorkspaceAction({
       workspaceName,
-      workspaceSlug: workspaceSlug || toSlug(workspaceName),
+      workspaceSlug: workspaceSlug || slugify(workspaceName),
       projectName: projectName || workspaceName,
     });
     if (!result.ok) {
@@ -83,8 +71,8 @@ export function OnboardingForm() {
               value={workspaceName}
               onChange={(e) => {
                 setWorkspaceName(e.target.value);
-                if (!slugTouched) setWorkspaceSlug(toSlug(e.target.value));
-                if (!projectName) setProjectName(e.target.value);
+                if (!slugTouched) setWorkspaceSlug(slugify(e.target.value));
+                if (!projectTouched) setProjectName(e.target.value);
               }}
               required
               placeholder="Acme Studio"
@@ -104,7 +92,7 @@ export function OnboardingForm() {
                 value={workspaceSlug}
                 onChange={(e) => {
                   setSlugTouched(true);
-                  setWorkspaceSlug(toSlug(e.target.value));
+                  setWorkspaceSlug(slugify(e.target.value));
                 }}
                 required
                 placeholder="acme-studio"
@@ -121,7 +109,10 @@ export function OnboardingForm() {
               id="proj-name"
               type="text"
               value={projectName}
-              onChange={(e) => setProjectName(e.target.value)}
+              onChange={(e) => {
+                setProjectTouched(true);
+                setProjectName(e.target.value);
+              }}
               required
               placeholder="Acme App"
               className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--ink)]"
@@ -137,7 +128,7 @@ export function OnboardingForm() {
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60 cursor-pointer"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent-btn-bg)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-btn-hover)] disabled:opacity-60 cursor-pointer"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {dict.auth.createWorkspace}

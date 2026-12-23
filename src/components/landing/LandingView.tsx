@@ -52,7 +52,7 @@ export function LandingView() {
     <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
       {/* Top Navigation */}
       <header className="border-b border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur-xs">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3.5 lg:px-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 lg:px-6">
           <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold">
             <LogoMark className="h-6 w-6" />
             <span>{dict.common.brand}</span>
@@ -67,12 +67,12 @@ export function LandingView() {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <ThemeToggle />
             <LocaleToggle />
             <Link
               href="/login"
-              className="hidden rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)] sm:inline-flex"
+              className="rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-2 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)]"
             >
               {dict.common.signIn}
             </Link>
@@ -81,7 +81,7 @@ export function LandingView() {
         </div>
       </header>
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         {/* Hero */}
         <section className="mx-auto max-w-6xl px-4 pt-14 pb-16 lg:px-6 lg:pt-20 lg:pb-20">
           <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
@@ -191,7 +191,7 @@ export function LandingView() {
                         {dict.landing.previewWidgetTag}
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3 py-1.5 text-[11px] font-semibold text-white">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-btn-bg)] px-3 py-1.5 text-[11px] font-semibold text-white">
                       <MessageSquare className="h-3 w-3" />
                       {dict.nav.feedback}
                     </span>

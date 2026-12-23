@@ -1,14 +1,26 @@
-import { headers } from 'next/headers';
+import type { Metadata } from 'next';
 import { ensureDemoSeeded, DEMO_PUBLIC_KEY } from '@/lib/demo/seed';
+import { getServerAppOrigin } from '@/lib/http/origin';
+import { getDictionary, getLocale } from '@/i18n/server';
 import { PlaygroundHost } from '@/components/playground/PlaygroundHost';
 
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const dict = getDictionary(locale);
+  return {
+    title: dict.playground.title,
+    description: dict.playground.subtitle,
+    alternates: { canonical: '/playground' },
+    openGraph: {
+      title: dict.playground.title,
+      description: dict.playground.subtitle,
+      url: '/playground',
+    },
+  };
+}
+
 export default async function PlaygroundPage() {
-  const hdrs = await headers();
-  const host = hdrs.get('x-forwarded-host') || hdrs.get('host');
-  const proto =
-    hdrs.get('x-forwarded-proto') ||
-    (host?.startsWith('localhost') || host?.startsWith('127.0.0.1') ? 'http' : 'https');
-  const appOrigin = host ? `${proto}://${host}` : process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  const appOrigin = getServerAppOrigin();
 
   let publicKey = DEMO_PUBLIC_KEY;
   try {

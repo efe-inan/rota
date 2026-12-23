@@ -11,11 +11,13 @@
   --border-strong: #d6d3d1;
   --ink: #111113;
   --ink-secondary: #52525b;
-  --ink-muted: #71717a;
+  --ink-muted: #5f5f67;
   --btn-primary-bg: #111113;
   --btn-primary-hover: #27272a;
   --btn-primary-ink: #ffffff;
   --accent: #1d4ed8;
+  --accent-btn-bg: #1d4ed8;
+  --accent-btn-hover: #1e40af;
   --accent-hover: #1e40af;
   --accent-soft: #eff6ff;
   --accent-border: #bfdbfe;
@@ -49,6 +51,8 @@
   --btn-primary-hover: #e4e4e7;
   --btn-primary-ink: #111113;
   --accent: #3b82f6;
+  --accent-btn-bg: #2563eb;
+  --accent-btn-hover: #1d4ed8;
   --accent-hover: #2563eb;
   --accent-soft: #172554;
   --accent-border: #1e40af;

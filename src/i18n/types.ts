@@ -273,6 +273,8 @@ export interface Dictionary {
     webhookUrlPlaceholder: string;
     webhookEvents: string;
     webhookSecret: string;
+    webhookSecretCreatedTitle: string;
+    webhookSecretCreatedWarning: string;
     revealSecret: string;
     hideSecret: string;
     sendTest: string;

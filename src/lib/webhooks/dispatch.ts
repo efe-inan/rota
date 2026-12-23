@@ -26,6 +26,7 @@ export async function dispatchProjectEvent(params: {
   const { data: hooks } = await admin
     .from('webhooks')
     .select('id, url, secret, events, is_active, is_demo_sink')
+    .eq('workspace_id', project.workspace_id)
     .eq('project_id', params.projectId)
     .eq('is_active', true)
     .limit(10);

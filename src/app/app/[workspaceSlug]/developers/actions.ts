@@ -63,6 +63,9 @@ export async function createApiKeyAction(
 }
 
 export async function revokeApiKeyAction(workspaceSlug: string, keyId: string) {
+  if (!z.string().uuid().safeParse(keyId).success) {
+    return { ok: false as const, error: 'Invalid API key ID.' };
+  }
   const ctx = await getWorkspaceContext(workspaceSlug);
   if (!canPerform(ctx.role, 'apikeys:manage')) {
     return { ok: false as const, error: 'Unauthorized' };
@@ -124,7 +127,7 @@ export async function createWebhookAction(
       is_active: true,
       is_demo_sink: validation.isDemoSink,
     })
-    .select('id, url, secret, events, is_active, is_demo_sink, created_at')
+    .select('id, url, events, is_active, is_demo_sink, created_at')
     .single();
 
   if (error || !created) {
@@ -132,7 +135,7 @@ export async function createWebhookAction(
   }
 
   revalidatePath(`/app/${workspaceSlug}/developers`);
-  return { ok: true as const, webhook: created };
+  return { ok: true as const, webhook: created, secret };
 }
 
 export async function toggleWebhookAction(
@@ -140,6 +143,9 @@ export async function toggleWebhookAction(
   webhookId: string,
   isActive: boolean,
 ) {
+  if (!z.string().uuid().safeParse(webhookId).success) {
+    return { ok: false as const, error: 'Invalid webhook ID.' };
+  }
   const ctx = await getWorkspaceContext(workspaceSlug);
   if (!canPerform(ctx.role, 'webhooks:manage')) {
     return { ok: false as const, error: 'Unauthorized' };
@@ -158,6 +164,9 @@ export async function toggleWebhookAction(
 }
 
 export async function deleteWebhookAction(workspaceSlug: string, webhookId: string) {
+  if (!z.string().uuid().safeParse(webhookId).success) {
+    return { ok: false as const, error: 'Invalid webhook ID.' };
+  }
   const ctx = await getWorkspaceContext(workspaceSlug);
   if (!canPerform(ctx.role, 'webhooks:manage')) {
     return { ok: false as const, error: 'Unauthorized' };

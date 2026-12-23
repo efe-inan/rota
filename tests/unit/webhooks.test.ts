@@ -91,6 +91,23 @@ describe('SSRF protection', () => {
     if (demoAllowed.ok) {
       expect(demoAllowed.isDemoSink).toBe(true);
     }
+
+    const nonDemoSinkBlocked = await validateWebhookUrl(
+      'https://rota.app/api/demo/webhook-sink',
+      {
+        allowDemoSinkOrigin: 'https://rota.app',
+        isDemoWorkspace: false,
+      },
+    );
+    expect(nonDemoSinkBlocked.ok).toBe(false);
+
+    const pinned = await validateWebhookUrl('https://hooks.example.com/ok', {
+      resolveDns: async () => ['93.184.216.34'],
+    });
+    expect(pinned.ok).toBe(true);
+    if (pinned.ok) {
+      expect(pinned.pinnedAddress).toEqual({ address: '93.184.216.34', family: 4 });
+    }
   });
 
   it('enforces redirect: error and truncates response body to 1024 characters', async () => {

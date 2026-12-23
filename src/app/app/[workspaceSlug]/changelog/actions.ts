@@ -1,5 +1,6 @@
 'use server';
 
+import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createServerSupabaseClient, getAuthenticatedUser } from '@/lib/supabase/server';
@@ -79,16 +80,19 @@ export async function saveChangelogEntryAction(
     }
 
     if (isPublishing && !wasAlreadyPublished) {
-      await dispatchProjectEvent({
-        projectId: ctx.project.id,
-        event: 'changelog.published',
-        appOrigin: getServerAppOrigin(),
-        data: {
-          id: updated.id,
-          title: updated.title,
-          version: updated.version,
-          label: updated.label,
-        },
+      const appOrigin = getServerAppOrigin();
+      after(async () => {
+        await dispatchProjectEvent({
+          projectId: ctx.project.id,
+          event: 'changelog.published',
+          appOrigin,
+          data: {
+            id: updated.id,
+            title: updated.title,
+            version: updated.version,
+            label: updated.label,
+          },
+        });
       });
     }
 
@@ -117,16 +121,19 @@ export async function saveChangelogEntryAction(
   }
 
   if (isPublishing) {
-    await dispatchProjectEvent({
-      projectId: ctx.project.id,
-      event: 'changelog.published',
-      appOrigin: getServerAppOrigin(),
-      data: {
-        id: created.id,
-        title: created.title,
-        version: created.version,
-        label: created.label,
-      },
+    const appOrigin = getServerAppOrigin();
+    after(async () => {
+      await dispatchProjectEvent({
+        projectId: ctx.project.id,
+        event: 'changelog.published',
+        appOrigin,
+        data: {
+          id: created.id,
+          title: created.title,
+          version: created.version,
+          label: created.label,
+        },
+      });
     });
   }
 
@@ -136,6 +143,9 @@ export async function saveChangelogEntryAction(
 }
 
 export async function deleteChangelogEntryAction(workspaceSlug: string, entryId: string) {
+  if (!z.string().uuid().safeParse(entryId).success) {
+    return { ok: false as const, error: 'Invalid changelog ID.' };
+  }
   const ctx = await getWorkspaceContext(workspaceSlug);
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase

@@ -16,7 +16,8 @@ export default async function FeedbackPage({
     .from('feedback_items')
     .select('id, title, description, status, category, vote_count, author_name, source, created_at')
     .eq('project_id', ctx.project.id)
-    .order('vote_count', { ascending: false });
+    .order('vote_count', { ascending: false })
+    .limit(100);
 
   const feedbackIds = (items ?? []).map((i) => i.id);
   let comments: FeedbackCommentView[] = [];
@@ -26,7 +27,8 @@ export default async function FeedbackPage({
       .from('feedback_comments')
       .select('id, feedback_id, author_user_id, body, is_official, created_at')
       .in('feedback_id', feedbackIds)
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: true })
+      .limit(500);
 
     const authorIds = Array.from(new Set((rawComments ?? []).map((c) => c.author_user_id)));
     const profileMap = new Map<string, string>();

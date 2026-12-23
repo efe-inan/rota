@@ -55,6 +55,9 @@ export function AdminSidebar({
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setPaletteOpen((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        setSwitcherOpen(false);
+        setMobileOpen(false);
       }
     }
     window.addEventListener('keydown', onKeyDown);
@@ -84,6 +87,8 @@ export function AdminSidebar({
           <button
             type="button"
             onClick={() => setSwitcherOpen((prev) => !prev)}
+            aria-expanded={switcherOpen}
+            aria-haspopup="menu"
             className="flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-left hover:bg-[var(--surface-muted)] cursor-pointer"
             aria-label={dict.nav.workspaceSwitcher}
           >
@@ -229,16 +234,26 @@ export function AdminSidebar({
       {mobileOpen ? (
         <div className="fixed inset-0 z-40 flex lg:hidden">
           <div className="fixed inset-0 bg-black/30" onClick={() => setMobileOpen(false)} />
-          <aside className="relative z-10 w-64 max-w-[80vw] border-r border-[var(--border)] bg-[var(--bg)]">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(false)}
-              aria-label={dict.common.close}
-              className="absolute top-3 right-3 rounded-md p-1 text-[var(--ink-muted)]"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            {sidebarContent}
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-label={dict.common.openMenu}
+            className="relative z-10 flex w-64 max-w-[82vw] flex-col border-r border-[var(--border)] bg-[var(--bg)]"
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-2">
+              <span className="text-xs font-semibold text-[var(--ink-secondary)]">
+                {dict.common.brand}
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                aria-label={dict.common.close}
+                className="rounded-md p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto">{sidebarContent}</div>
           </aside>
         </div>
       ) : null}
@@ -255,7 +270,7 @@ export function AdminSidebar({
           >
             <Menu className="h-5 w-5" />
           </button>
-          <span className="text-sm font-semibold">{workspace.name}</span>
+          <span className="min-w-0 truncate px-2 text-sm font-semibold">{workspace.name}</span>
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
@@ -268,7 +283,11 @@ export function AdminSidebar({
 
         {demoBanner}
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 lg:px-8 lg:py-8">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 focus:outline-none lg:px-8 lg:py-8"
+        >
           {children}
         </main>
       </div>

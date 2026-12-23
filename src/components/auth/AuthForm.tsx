@@ -161,7 +161,7 @@ export function AuthForm({
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-60 cursor-pointer"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent-btn-bg)] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-btn-hover)] disabled:opacity-60 cursor-pointer"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {mode === 'login' ? dict.auth.loginSubmit : dict.auth.signupSubmit}

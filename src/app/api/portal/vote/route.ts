@@ -84,7 +84,16 @@ export async function POST(request: Request) {
 
   let voted: boolean;
   if (existingVote) {
-    await admin.from('feedback_votes').delete().eq('id', existingVote.id);
+    const { error: deleteErr } = await admin
+      .from('feedback_votes')
+      .delete()
+      .eq('id', existingVote.id);
+    if (deleteErr) {
+      return NextResponse.json(
+        { error: 'Could not remove vote.' },
+        { status: 500, headers: rlHeaders },
+      );
+    }
     voted = false;
   } else {
     const insertRes = user
@@ -106,16 +115,23 @@ export async function POST(request: Request) {
     voted = true;
   }
 
-  const { data: updated } = await admin
+  const { data: updated, error: updatedErr } = await admin
     .from('feedback_items')
     .select('vote_count')
     .eq('id', parsed.data.feedbackId)
     .single();
 
+  if (updatedErr || !updated) {
+    return NextResponse.json(
+      { error: 'Could not read updated vote count.' },
+      { status: 500, headers: rlHeaders },
+    );
+  }
+
   const res = NextResponse.json(
     {
       voted,
-      voteCount: updated?.vote_count ?? 0,
+      voteCount: updated.vote_count,
     },
     { headers: rlHeaders },
   );

@@ -142,10 +142,11 @@ function mount() {
         <option value="feature">${escapeHtml(t.catFeature)}</option>
         <option value="bug">${escapeHtml(t.catBug)}</option>
         <option value="improvement">${escapeHtml(t.catImprovement)}</option>
+        <option value="integration">${escapeHtml(t.catIntegration)}</option>
       </select></div>
       <div><label class="label" for="rota-e">${escapeHtml(t.emailLabel)}</label>
       <input id="rota-e" class="field" name="email" type="email" maxlength="160" placeholder="${escapeHtml(t.emailPlaceholder)}" /></div>
-      <div id="rota-msg">${
+      <div id="rota-msg" role="status" aria-live="polite">${
         statusMsg ? `<p class="msg ${statusMsg.kind}">${escapeHtml(statusMsg.text)}</p>` : ''
       }</div>
       <button type="submit" class="submit" id="rota-submit">${escapeHtml(t.submit)}</button>
@@ -243,6 +244,7 @@ function mount() {
       if (!res.ok) return;
       const data = (await res.json()) as BootstrapResponse;
       loaded = true;
+      const prevLang = lang;
       if (data.project) {
         projectTitle = data.project.name;
         const cfg = data.project.widget_config;
@@ -257,13 +259,17 @@ function mount() {
         }
       }
       if (Array.isArray(data.changelog)) changelog = data.changelog;
-      // Do not clobber an open feedback form while the user is typing/submitting
-      if (isOpen && activeTab === 'feedback') {
+      // Preserve in-progress feedback inputs unless language itself changed
+      if (isOpen && activeTab === 'feedback' && prevLang === lang) {
         const titleEl = shadow.querySelector('.title');
         if (titleEl) titleEl.textContent = projectTitle || WIDGET_DICT[lang].titleFallback;
         applyStyles();
       } else {
+        const tVal = (shadow.getElementById('rota-t') as HTMLInputElement | null)?.value ?? '';
+        const dVal = (shadow.getElementById('rota-d') as HTMLTextAreaElement | null)?.value ?? '';
         render();
+        if (tVal) (shadow.getElementById('rota-t') as HTMLInputElement | null)!.value = tVal;
+        if (dVal) (shadow.getElementById('rota-d') as HTMLTextAreaElement | null)!.value = dVal;
       }
     } catch {
       // silent fallback keeps launcher functional
@@ -274,6 +280,7 @@ function mount() {
     if (e.key === 'Escape' && isOpen) {
       isOpen = false;
       render();
+      (shadow.getElementById('rota-launch') as HTMLElement | null)?.focus();
     }
   }
 

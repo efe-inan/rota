@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/server';
 import { buildWidgetCorsHeaders, isOriginAllowed } from '@/lib/security/cors';
@@ -111,17 +111,19 @@ export async function POST(request: Request) {
     );
   }
 
-  await dispatchProjectEvent({
-    projectId: project.id,
-    event: 'feedback.created',
-    appOrigin,
-    data: {
-      id: created.id,
-      title: created.title,
-      status: created.status,
-      category: created.category,
-      source: 'widget',
-    },
+  after(async () => {
+    await dispatchProjectEvent({
+      projectId: project.id,
+      event: 'feedback.created',
+      appOrigin,
+      data: {
+        id: created.id,
+        title: created.title,
+        status: created.status,
+        category: created.category,
+        source: 'widget',
+      },
+    });
   });
 
   return NextResponse.json({ item: created }, { status: 201, headers });
