@@ -42,18 +42,19 @@ export async function updateGeneralSettingsAction(
     .eq('id', ctx.workspace.id);
   if (wsErr) return { ok: false as const, error: wsErr.message };
 
+  const nextSlug = ctx.workspace.is_demo ? ctx.project.slug : parsed.data.projectSlug;
   const { error: projErr } = await supabase
     .from('projects')
     .update({
       name: parsed.data.projectName,
-      slug: parsed.data.projectSlug,
+      slug: nextSlug,
     })
     .eq('id', ctx.project.id);
   if (projErr) return { ok: false as const, error: projErr.message };
 
   revalidatePath(`/app/${workspaceSlug}/settings`);
-  revalidatePath(`/p/${parsed.data.projectSlug}`);
-  return { ok: true as const, projectSlug: parsed.data.projectSlug };
+  revalidatePath(`/p/${nextSlug}`);
+  return { ok: true as const, projectSlug: nextSlug };
 }
 
 export async function createInviteAction(
@@ -61,6 +62,9 @@ export async function createInviteAction(
   role: 'admin' | 'member',
 ) {
   const ctx = await getWorkspaceContext(workspaceSlug);
+  if (ctx.workspace.is_demo) {
+    return { ok: false as const, error: 'Invites are disabled in the live demo workspace.' };
+  }
   if (!canPerform(ctx.role, 'invites:manage')) {
     return { ok: false as const, error: 'Unauthorized' };
   }
@@ -96,6 +100,9 @@ export async function createInviteAction(
 
 export async function revokeInviteAction(workspaceSlug: string, inviteId: string) {
   const ctx = await getWorkspaceContext(workspaceSlug);
+  if (ctx.workspace.is_demo) {
+    return { ok: false as const, error: 'Invites are disabled in the live demo workspace.' };
+  }
   if (!canPerform(ctx.role, 'invites:manage')) {
     return { ok: false as const, error: 'Unauthorized' };
   }

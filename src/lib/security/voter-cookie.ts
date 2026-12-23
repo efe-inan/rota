@@ -2,6 +2,15 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 
 export const VOTER_COOKIE_NAME = 'rota_voter';
 
+export function getVoterSecret(): string {
+  const secret = process.env.VOTER_COOKIE_SECRET;
+  if (secret && secret.length >= 16) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Missing VOTER_COOKIE_SECRET environment variable in production.');
+  }
+  return 'dev-only-voter-secret';
+}
+
 function signId(id: string, secret: string): string {
   return createHmac('sha256', secret).update(id, 'utf8').digest('base64url');
 }

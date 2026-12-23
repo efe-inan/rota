@@ -27,7 +27,8 @@ export async function dispatchProjectEvent(params: {
     .from('webhooks')
     .select('id, url, secret, events, is_active, is_demo_sink')
     .eq('project_id', params.projectId)
-    .eq('is_active', true);
+    .eq('is_active', true)
+    .limit(10);
 
   const matching = (hooks ?? []).filter((h) => h.events.includes(params.event));
   if (matching.length === 0) return 0;
@@ -53,7 +54,7 @@ export async function dispatchProjectEvent(params: {
         isDemoWorkspace,
       });
 
-      await admin.from('webhook_deliveries').insert({
+      const { error: insertErr } = await admin.from('webhook_deliveries').insert({
         id: deliveryId,
         webhook_id: hook.id,
         event_type: params.event,
@@ -65,6 +66,9 @@ export async function dispatchProjectEvent(params: {
         success: delivery.ok,
         attempt: 1,
       });
+      if (insertErr) {
+        console.error('Failed to record webhook delivery:', insertErr.message);
+      }
 
       return delivery.ok ? 1 : 0;
     }),

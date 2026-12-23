@@ -49,6 +49,11 @@ describe('SSRF protection', () => {
       '::ffff:169.254.169.254',
       '::ffff:10.0.0.1',
       '::ffff:7f00:0001',
+      '::127.0.0.1',
+      '64:ff9b::127.0.0.1',
+      '2002:7f00:0001::',
+      '198.18.0.1',
+      '192.0.2.10',
     ];
     for (const ip of blocked) {
       expect(isPrivateOrReservedIp(ip), `expected ${ip} to be blocked`).toBe(true);

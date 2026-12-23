@@ -5,6 +5,7 @@ import { createAdminClient, getAuthenticatedUser } from '@/lib/supabase/server';
 import {
   VOTER_COOKIE_NAME,
   createSignedVoterToken,
+  getVoterSecret,
   verifySignedVoterToken,
 } from '@/lib/security/voter-cookie';
 import { buildRateLimitHeaders, extractClientIp, hashIp } from '@/lib/security/rate-limit';
@@ -12,14 +13,6 @@ import { buildRateLimitHeaders, extractClientIp, hashIp } from '@/lib/security/r
 const schema = z.object({
   feedbackId: z.string().uuid(),
 });
-
-function getVoterSecret(): string {
-  return (
-    process.env.VOTER_COOKIE_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    'dev-voter-cookie-secret'
-  );
-}
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -30,11 +23,14 @@ export async function POST(request: Request) {
 
   const admin = createAdminClient();
   const ipHash = hashIp(extractClientIp(request.headers), process.env.IP_HASH_SALT || 'rota-ip');
-  const { data: rl } = await admin.rpc('consume_rate_limit', {
+  const { data: rl, error: rlErr } = await admin.rpc('consume_rate_limit', {
     p_key: `portal-vote:${ipHash}`,
     p_limit: 30,
     p_window_seconds: 60,
   });
+  if (rlErr) {
+    return NextResponse.json({ error: 'Rate limit service unavailable.' }, { status: 503 });
+  }
   const rlRow = rl?.[0];
   const rlHeaders = rlRow
     ? buildRateLimitHeaders({

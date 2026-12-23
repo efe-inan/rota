@@ -55,7 +55,7 @@ export async function createFeedbackAction(
       author_name: ctx.user.fullName || ctx.user.email || 'Team',
       source: 'admin',
     })
-    .select('*')
+    .select('id, title, description, status, category, vote_count, author_name, source, created_at')
     .single();
 
   if (error || !created) {

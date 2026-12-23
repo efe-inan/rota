@@ -81,7 +81,11 @@ function isPrivateIpv4(ip: string): boolean {
   if (a === 127) return true; // 127.0.0.0/8 (loopback)
   if (a === 169 && b === 254) return true; // 169.254.0.0/16 (link-local & cloud metadata)
   if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
+  if (a === 192 && b === 0 && octets[2] === 2) return true; // 192.0.2.0/24 (TEST-NET-1)
   if (a === 192 && b === 168) return true; // 192.168.0.0/16
+  if (a === 198 && (b === 18 || b === 19)) return true; // 198.18.0.0/15 (benchmarking)
+  if (a === 198 && b === 51 && octets[2] === 100) return true; // 198.51.100.0/24 (TEST-NET-2)
+  if (a === 203 && b === 0 && octets[2] === 113) return true; // 203.0.113.0/24 (TEST-NET-3)
   if (a >= 224) return true; // multicast & reserved (224.0.0.0/4, 240.0.0.0/4)
   return false;
 }
@@ -143,10 +147,11 @@ export function isPrivateOrReservedIp(rawIp: string): boolean {
   const isLoopback = groups.slice(0, 7).every((g) => g === 0) && groups[7] === 1;
   if (isLoopback) return true; // ::1
 
-  // IPv4-mapped IPv6 (::ffff:0:0/96)
-  const isV4Mapped =
-    groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff;
-  if (isV4Mapped) {
+  // IPv4-mapped (::ffff:0:0/96) and deprecated IPv4-compatible (::/96) IPv6
+  const isV4MappedOrCompatible =
+    groups.slice(0, 5).every((g) => g === 0) &&
+    (groups[5] === 0xffff || groups[5] === 0);
+  if (isV4MappedOrCompatible) {
     const a = (groups[6] >> 8) & 0xff;
     const b = groups[6] & 0xff;
     const c = (groups[7] >> 8) & 0xff;
@@ -155,6 +160,10 @@ export function isPrivateOrReservedIp(rawIp: string): boolean {
   }
 
   const first = groups[0];
+  if (first === 0x0064 && groups[1] === 0xff9b) return true; // NAT64 64:ff9b::/96 & 64:ff9b:1::/48
+  if (first === 0x0100 && groups[1] === 0 && groups[2] === 0 && groups[3] === 0) return true; // discard 100::/64
+  if (first === 0x2001 && groups[1] === 0) return true; // Teredo 2001::/32
+  if (first === 0x2002) return true; // 6to4 2002::/16
   if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7 (unique local)
   if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 (link-local)
   if ((first & 0xff00) === 0xff00) return true; // ff00::/8 (multicast)
@@ -181,9 +190,18 @@ export async function validateWebhookUrl(
     return { ok: false, reason: 'Invalid URL format.' };
   }
 
+  let demoSinkOrigin: string | null = null;
+  if (opts?.allowDemoSinkOrigin) {
+    try {
+      demoSinkOrigin = new URL(opts.allowDemoSinkOrigin).origin;
+    } catch {
+      demoSinkOrigin = null;
+    }
+  }
+
   const isDemoSink =
-    Boolean(opts?.allowDemoSinkOrigin) &&
-    parsed.origin === new URL(opts!.allowDemoSinkOrigin!).origin &&
+    Boolean(demoSinkOrigin) &&
+    parsed.origin === demoSinkOrigin &&
     parsed.pathname === DEMO_WEBHOOK_SINK_PATH;
 
   if (opts?.isDemoWorkspace) {

@@ -322,4 +322,38 @@ describe.skipIf(!hasRealServiceKey)('PostgreSQL RLS & trigger integration', () =
     });
     expect(authRpc.error).not.toBeNull();
   });
+
+  it('hides feedback_items.author_email from authenticated users and blocks direct vote_count writes', async () => {
+    const emailLeak = await ownerBClient
+      .from('feedback_items')
+      .select('author_email')
+      .eq('id', feedbackAId);
+    expect(emailLeak.error).not.toBeNull();
+
+    const voteTamper = await memberAClient
+      .from('feedback_items')
+      .update({ vote_count: 9999 })
+      .eq('id', feedbackAId);
+    expect(voteTamper.error).not.toBeNull();
+  });
+
+  it('blocks authenticated users from flipping workspaces.is_demo or deleting/mutating demo flags', async () => {
+    const flipRes = await ownerAClient
+      .from('workspaces')
+      .update({ is_demo: true })
+      .eq('id', wsAId);
+    expect(flipRes.error).not.toBeNull();
+
+    const badWebhook = await ownerAClient
+      .from('webhooks')
+      .insert({
+        workspace_id: wsAId,
+        project_id: projAId,
+        url: 'https://hooks.example.com/spoof-sink',
+        secret: `whsec_spoof_${suffix}`,
+        events: ['webhook.test'],
+        is_demo_sink: true,
+      });
+    expect(badWebhook.error).not.toBeNull();
+  });
 });

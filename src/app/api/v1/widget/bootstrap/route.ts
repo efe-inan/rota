@@ -18,7 +18,10 @@ export async function GET(request: Request) {
   const appOrigin = getAppOrigin(request);
 
   if (!projectKey) {
-    return NextResponse.json({ error: 'Missing projectKey' }, { status: 400 });
+    return NextResponse.json(
+      { error: 'Missing projectKey' },
+      { status: 400, headers: buildWidgetCorsHeaders(origin, false) },
+    );
   }
 
   const admin = createAdminClient();
@@ -29,7 +32,10 @@ export async function GET(request: Request) {
     .maybeSingle();
 
   if (!project) {
-    return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+    return NextResponse.json(
+      { error: 'Project not found' },
+      { status: 404, headers: buildWidgetCorsHeaders(origin, false) },
+    );
   }
 
   const allowed = isOriginAllowed(origin, project.allowed_origins ?? [], appOrigin);
@@ -59,6 +65,11 @@ export async function GET(request: Request) {
       },
       changelog: changelog ?? [],
     },
-    { headers: corsHeaders },
+    {
+      headers: {
+        ...corsHeaders,
+        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+      },
+    },
   );
 }

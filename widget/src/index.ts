@@ -38,7 +38,13 @@ function escapeHtml(input: string): string {
     .replace(/'/g, '&#39;');
 }
 
+const INITIAL_SCRIPT =
+  typeof document !== 'undefined' && document.currentScript instanceof HTMLScriptElement
+    ? document.currentScript
+    : null;
+
 function findScriptElement(): HTMLScriptElement | null {
+  if (INITIAL_SCRIPT) return INITIAL_SCRIPT;
   if (document.currentScript instanceof HTMLScriptElement) {
     return document.currentScript;
   }

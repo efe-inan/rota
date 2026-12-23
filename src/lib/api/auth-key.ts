@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import {
   extractBearerToken,
@@ -63,11 +63,20 @@ export async function authenticateApiRequest(
     };
   }
 
-  const { data: rl } = await admin.rpc('consume_rate_limit', {
+  const { data: rl, error: rlErr } = await admin.rpc('consume_rate_limit', {
     p_key: `api-key:${apiKey.id}`,
     p_limit: 60,
     p_window_seconds: 60,
   });
+  if (rlErr) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: 'Rate limit service unavailable.' },
+        { status: 503 },
+      ),
+    };
+  }
   const row = rl?.[0];
   const headers = row
     ? buildRateLimitHeaders({
@@ -87,11 +96,15 @@ export async function authenticateApiRequest(
     };
   }
 
-  // Update last_used_at asynchronously (non-blocking best-effort)
-  void admin
-    .from('api_keys')
-    .update({ last_used_at: new Date().toISOString() })
-    .eq('id', apiKey.id);
+  // Throttle last_used_at writes inside Next.js after() so Vercel does not abort them
+  const fiveMinutesAgo = new Date(Date.now() - 5 * 60_000).toISOString();
+  after(async () => {
+    await admin
+      .from('api_keys')
+      .update({ last_used_at: new Date().toISOString() })
+      .eq('id', apiKey.id)
+      .or(`last_used_at.is.null,last_used_at.lt.${fiveMinutesAgo}`);
+  });
 
   return {
     ok: true,

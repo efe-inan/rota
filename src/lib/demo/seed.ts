@@ -21,10 +21,34 @@ function getDemoPassword(): string {
 
 async function ensureDemoUser(): Promise<string> {
   const admin = createAdminClient();
-  const { data: listed } = await admin.auth.admin.listUsers({ perPage: 200 });
-  const existing = listed?.users.find((u) => u.email?.toLowerCase() === DEMO_USER_EMAIL);
 
-  if (existing) {
+  // Look up existing demo user via workspace/profile first (avoids listUsers page limits)
+  const { data: demoProfile } = await admin
+    .from('profiles')
+    .select('id')
+    .eq('is_demo', true)
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  if (demoProfile?.id) {
+    return demoProfile.id;
+  }
+
+  const { data: created, error } = await admin.auth.admin.createUser({
+    email: DEMO_USER_EMAIL,
+    password: getDemoPassword(),
+    email_confirm: true,
+    user_metadata: { full_name: 'Deniz Kaya (Demo)' },
+  });
+
+  if (error || !created.user) {
+    // Handle pre-existing auth user not yet flagged is_demo=true
+    const { data: listed } = await admin.auth.admin.listUsers({ perPage: 1000 });
+    const existing = listed?.users.find((u) => u.email?.toLowerCase() === DEMO_USER_EMAIL);
+    if (!existing) {
+      throw new Error(`Could not create demo user: ${error?.message}`);
+    }
     await admin.from('profiles').upsert(
       {
         id: existing.id,
@@ -34,16 +58,6 @@ async function ensureDemoUser(): Promise<string> {
       { onConflict: 'id' },
     );
     return existing.id;
-  }
-
-  const { data: created, error } = await admin.auth.admin.createUser({
-    email: DEMO_USER_EMAIL,
-    password: getDemoPassword(),
-    email_confirm: true,
-    user_metadata: { full_name: 'Deniz Kaya (Demo)' },
-  });
-  if (error || !created.user) {
-    throw new Error(`Could not create demo user: ${error?.message}`);
   }
 
   await admin.from('profiles').upsert(
@@ -56,6 +70,15 @@ async function ensureDemoUser(): Promise<string> {
   );
 
   return created.user.id;
+}
+
+export async function resyncDemoUserPassword(): Promise<void> {
+  const admin = createAdminClient();
+  const userId = await ensureDemoUser();
+  await admin.auth.admin.updateUserById(userId, {
+    password: getDemoPassword(),
+    email_confirm: true,
+  });
 }
 
 async function seedProjectContents(
@@ -460,6 +483,12 @@ export async function resetDemoWorkspace(appOrigin: string): Promise<void> {
   await admin.from('api_keys').delete().eq('project_id', projectId);
   await admin.from('webhooks').delete().eq('project_id', projectId);
   await admin.from('workspace_invites').delete().eq('workspace_id', workspaceId);
+  // Remove any non-demo members that may have joined prior to hardening
+  await admin
+    .from('workspace_members')
+    .delete()
+    .eq('workspace_id', workspaceId)
+    .neq('user_id', userId);
 
   await seedProjectContents(workspaceId, projectId, userId, appOrigin);
 }

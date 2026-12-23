@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createServerSupabaseClient, getAuthenticatedUser } from '@/lib/supabase/server';
 import { getWorkspaceContext } from '@/lib/workspace/context';
 import { renderSanitizedMarkdown } from '@/lib/security/markdown';
 import { dispatchProjectEvent } from '@/lib/webhooks/dispatch';
@@ -18,7 +18,9 @@ const entrySchema = z.object({
 });
 
 export async function previewMarkdownAction(markdown: string): Promise<string> {
-  return renderSanitizedMarkdown(markdown);
+  const user = await getAuthenticatedUser();
+  if (!user) return '';
+  return renderSanitizedMarkdown(String(markdown ?? '').slice(0, 20000));
 }
 
 export async function saveChangelogEntryAction(

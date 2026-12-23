@@ -1,32 +1,33 @@
-export function getAppOrigin(request: Request): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL;
-  const host = request.headers.get('x-forwarded-host') || request.headers.get('host');
-  const proto = request.headers.get('x-forwarded-proto') || (host?.startsWith('localhost') || host?.startsWith('127.0.0.1') ? 'http' : 'https');
-  if (host) {
-    return `${proto}://${host}`;
+function normalizeConfiguredOrigin(raw: string | undefined): string | null {
+  if (!raw) return null;
+  try {
+    return new URL(raw.startsWith('http') ? raw : `https://${raw}`).origin;
+  } catch {
+    return null;
   }
-  if (configured) {
-    try {
-      return new URL(configured).origin;
-    } catch {
-      // fall through
-    }
-  }
-  return 'http://localhost:3000';
 }
 
 export function getServerAppOrigin(): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL;
-  if (configured) {
-    try {
-      return new URL(configured).origin;
-    } catch {
-      // fall through
-    }
+  const configured =
+    normalizeConfiguredOrigin(process.env.NEXT_PUBLIC_APP_URL) ||
+    normalizeConfiguredOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
+    normalizeConfiguredOrigin(process.env.VERCEL_URL);
+  return configured ?? 'http://localhost:3000';
+}
+
+export function getAppOrigin(request: Request): string {
+  const configured =
+    normalizeConfiguredOrigin(process.env.NEXT_PUBLIC_APP_URL) ||
+    normalizeConfiguredOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
+    normalizeConfiguredOrigin(process.env.VERCEL_URL);
+  if (configured) return configured;
+
+  // Fallback strictly to loopback host header in local development only
+  const host = request.headers.get('host')?.trim();
+  if (host && /^(?:localhost|127\.0\.0\.1)(?::\d{1,5})?$/.test(host)) {
+    return `http://${host}`;
   }
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}`;
-  }
+
   return 'http://localhost:3000';
 }
 

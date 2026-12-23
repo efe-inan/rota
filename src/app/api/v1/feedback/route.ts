@@ -20,7 +20,8 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const status = url.searchParams.get('status');
-  const limit = Math.min(Math.max(Number(url.searchParams.get('limit') || 50), 1), 100);
+  const rawLimit = Number(url.searchParams.get('limit'));
+  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(Math.floor(rawLimit), 100) : 50;
 
   const admin = createAdminClient();
   let query = admin

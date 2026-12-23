@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient, getAuthenticatedUser } from '@/lib/supabase/server';
+import { buildRateLimitHeaders } from '@/lib/security/rate-limit';
 
 const schema = z.object({
   feedbackId: z.string().uuid(),
@@ -20,6 +21,24 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminClient();
+  const { data: rl, error: rlErr } = await admin.rpc('consume_rate_limit', {
+    p_key: `portal-comment:${user.id}`,
+    p_limit: 20,
+    p_window_seconds: 600,
+  });
+  if (rlErr) {
+    return NextResponse.json({ error: 'Rate limit service unavailable.' }, { status: 503 });
+  }
+  const rlRow = rl?.[0];
+  const rlHeaders = rlRow
+    ? buildRateLimitHeaders({ limit: 20, remaining: rlRow.remaining, resetAt: rlRow.reset_at })
+    : {};
+  if (rlRow && !rlRow.allowed) {
+    return NextResponse.json(
+      { error: 'Too many comments. Please slow down.' },
+      { status: 429, headers: rlHeaders },
+    );
+  }
   const { data: item } = await admin
     .from('feedback_items')
     .select('id, project_id, projects ( workspace_id )')

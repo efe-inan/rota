@@ -40,6 +40,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Webhook not found.' }, { status: 404 });
   }
 
+  const admin = createAdminClient();
+  const { data: rl, error: rlErr } = await admin.rpc('consume_rate_limit', {
+    p_key: `wh-retry:${user.id}`,
+    p_limit: 10,
+    p_window_seconds: 60,
+  });
+  if (rlErr) {
+    return NextResponse.json({ error: 'Rate limit service unavailable.' }, { status: 503 });
+  }
+  if (rl?.[0] && !rl[0].allowed) {
+    return NextResponse.json({ error: 'Too many retries. Please wait a minute.' }, { status: 429 });
+  }
+
   const isDemoWorkspace = Boolean(
     (hook.workspaces as unknown as { is_demo?: boolean } | null)?.is_demo,
   );
@@ -54,7 +67,6 @@ export async function POST(request: Request) {
     isDemoWorkspace,
   });
 
-  const admin = createAdminClient();
   const { data: retried } = await admin
     .from('webhook_deliveries')
     .insert({

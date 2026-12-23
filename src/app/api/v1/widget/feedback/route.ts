@@ -43,7 +43,10 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (!project) {
-    return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+    return NextResponse.json(
+      { error: 'Project not found' },
+      { status: 404, headers: buildWidgetCorsHeaders(origin, false) },
+    );
   }
 
   const allowed = isOriginAllowed(origin, project.allowed_origins ?? [], appOrigin);
@@ -57,11 +60,17 @@ export async function POST(request: Request) {
   }
 
   const ipHash = hashIp(extractClientIp(request.headers), process.env.IP_HASH_SALT || 'rota-ip');
-  const { data: rl } = await admin.rpc('consume_rate_limit', {
+  const { data: rl, error: rlErr } = await admin.rpc('consume_rate_limit', {
     p_key: `widget-fb:${project.id}:${ipHash}`,
     p_limit: 10,
     p_window_seconds: 600,
   });
+  if (rlErr) {
+    return NextResponse.json(
+      { error: 'Rate limit service unavailable.' },
+      { status: 503, headers: corsHeaders },
+    );
+  }
   const rlRow = rl?.[0];
   const headers = {
     ...corsHeaders,

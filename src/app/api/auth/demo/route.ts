@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { DEMO_USER_EMAIL, DEMO_WORKSPACE_SLUG, ensureDemoSeeded } from '@/lib/demo/seed';
+import {
+  DEMO_USER_EMAIL,
+  DEMO_WORKSPACE_SLUG,
+  ensureDemoSeeded,
+  resyncDemoUserPassword,
+} from '@/lib/demo/seed';
 import { getAppOrigin } from '@/lib/http/origin';
 
 export async function POST(request: Request) {
@@ -17,10 +22,20 @@ export async function POST(request: Request) {
     await ensureDemoSeeded(appOrigin);
 
     const supabase = await createServerSupabaseClient();
-    const { error } = await supabase.auth.signInWithPassword({
+    let { error } = await supabase.auth.signInWithPassword({
       email: DEMO_USER_EMAIL,
       password: demoPassword,
     });
+
+    // If a visitor mutated the shared demo password, resync and retry once
+    if (error) {
+      await resyncDemoUserPassword();
+      const retry = await supabase.auth.signInWithPassword({
+        email: DEMO_USER_EMAIL,
+        password: demoPassword,
+      });
+      error = retry.error;
+    }
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 401 });

@@ -5,11 +5,18 @@ export function hashIp(ip: string, salt: string): string {
 }
 
 export function extractClientIp(headers: Headers): string {
+  const vercelIp = headers.get('x-vercel-forwarded-for');
+  if (vercelIp) {
+    return vercelIp.split(',')[0].trim();
+  }
+  const realIp = headers.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
   const forwarded = headers.get('x-forwarded-for');
   if (forwarded) {
-    return forwarded.split(',')[0].trim();
+    const parts = forwarded.split(',').map((s) => s.trim()).filter(Boolean);
+    return parts[parts.length - 1] || '127.0.0.1';
   }
-  return headers.get('x-real-ip')?.trim() || '127.0.0.1';
+  return '127.0.0.1';
 }
 
 export function buildRateLimitHeaders(result: {

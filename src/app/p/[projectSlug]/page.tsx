@@ -2,7 +2,11 @@ import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { createAdminClient, getAuthenticatedUser } from '@/lib/supabase/server';
 import { renderSanitizedMarkdown } from '@/lib/security/markdown';
-import { VOTER_COOKIE_NAME, verifySignedVoterToken } from '@/lib/security/voter-cookie';
+import {
+  VOTER_COOKIE_NAME,
+  getVoterSecret,
+  verifySignedVoterToken,
+} from '@/lib/security/voter-cookie';
 import { PublicPortal } from '@/components/portal/PublicPortal';
 
 export default async function PublicPortalPage({
@@ -88,11 +92,10 @@ export default async function PublicPortalPage({
       initialVotedIds = (votes ?? []).map((v) => v.feedback_id);
     } else {
       const cookieStore = await cookies();
-      const secret =
-        process.env.VOTER_COOKIE_SECRET ||
-        process.env.SUPABASE_SERVICE_ROLE_KEY ||
-        'dev-voter-cookie-secret';
-      const voterHash = verifySignedVoterToken(cookieStore.get(VOTER_COOKIE_NAME)?.value, secret);
+      const voterHash = verifySignedVoterToken(
+        cookieStore.get(VOTER_COOKIE_NAME)?.value,
+        getVoterSecret(),
+      );
       if (voterHash) {
         const { data: votes } = await admin
           .from('feedback_votes')
