@@ -122,14 +122,14 @@ export function DevelopersConsole({
 
   if (!canManage) {
     return (
-      <div className="rounded-xl border border-amber-200 bg-[var(--warning-soft)] p-6">
+      <div className="rounded-xl border border-[var(--warning-border)] bg-[var(--warning-soft)] p-6">
         <div className="flex items-start gap-3">
           <ShieldAlert className="h-5 w-5 text-[var(--warning)] shrink-0" />
           <div>
-            <h1 className="text-base font-semibold text-amber-950">
+            <h1 className="text-base font-semibold text-[var(--warning-ink)]">
               {dict.developers.adminOnlyTitle}
             </h1>
-            <p className="mt-1 text-sm text-amber-900">{dict.developers.adminOnlyBody}</p>
+            <p className="mt-1 text-sm text-[var(--warning-ink)]">{dict.developers.adminOnlyBody}</p>
           </div>
         </div>
       </div>
@@ -304,7 +304,7 @@ export function DevelopersConsole({
                   value={keyName}
                   onChange={(e) => setKeyName(e.target.value)}
                   placeholder={dict.developers.keyNamePlaceholder}
-                  className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-sm"
+                  className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--ink)]"
                 />
               </div>
               <div>
@@ -317,8 +317,8 @@ export function DevelopersConsole({
                         key={scope}
                         className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs cursor-pointer ${
                           checked
-                            ? 'border-[var(--ink)] bg-[var(--ink)] text-white'
-                            : 'border-[var(--border-strong)] bg-white text-[var(--ink-secondary)]'
+                            ? 'border-[var(--btn-primary-bg)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)]'
+                            : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink-secondary)]'
                         }`}
                       >
                         <input
@@ -341,7 +341,7 @@ export function DevelopersConsole({
             <button
               type="submit"
               disabled={creatingKey || selectedScopes.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ink)] px-3.5 py-2 text-xs font-medium text-white disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--btn-primary-bg)] px-3.5 py-2 text-xs font-medium text-[var(--btn-primary-ink)] disabled:opacity-50 cursor-pointer"
             >
               {creatingKey ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
               {dict.developers.createKeyButton}
@@ -396,7 +396,7 @@ export function DevelopersConsole({
                       <button
                         type="button"
                         onClick={() => void handleRevokeKey(k.id)}
-                        className="rounded-md border border-red-200 px-2.5 py-1 text-xs font-medium text-[var(--danger)] hover:bg-[var(--danger-soft)] cursor-pointer"
+                        className="rounded-md border border-[var(--danger-border)] px-2.5 py-1 text-xs font-medium text-[var(--danger)] hover:bg-[var(--danger-soft)] cursor-pointer"
                       >
                         {dict.developers.revokeKey}
                       </button>
@@ -429,7 +429,7 @@ export function DevelopersConsole({
       ) : (
         <div className="space-y-5">
           {isDemoWorkspace ? (
-            <div className="rounded-lg border border-blue-200 bg-[var(--accent-soft)] px-4 py-3 text-xs text-blue-950">
+            <div className="rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-3 text-xs text-[var(--accent-ink)]">
               {dict.developers.demoSinkNotice}
             </div>
           ) : null}
@@ -450,7 +450,7 @@ export function DevelopersConsole({
                 value={isDemoWorkspace ? defaultSinkUrl : webhookUrl}
                 onChange={(e) => setWebhookUrl(e.target.value)}
                 placeholder={dict.developers.webhookUrlPlaceholder}
-                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 font-mono text-xs disabled:bg-[var(--surface-muted)]"
+                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-2 font-mono text-xs text-[var(--ink)] disabled:bg-[var(--surface-muted)]"
               />
             </div>
 
@@ -464,8 +464,8 @@ export function DevelopersConsole({
                       key={ev}
                       className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs cursor-pointer ${
                         checked
-                          ? 'border-[var(--ink)] bg-[var(--ink)] text-white'
-                          : 'border-[var(--border-strong)] bg-white text-[var(--ink-secondary)]'
+                          ? 'border-[var(--btn-primary-bg)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)]'
+                          : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink-secondary)]'
                       }`}
                     >
                       <input
@@ -488,7 +488,7 @@ export function DevelopersConsole({
             <button
               type="submit"
               disabled={creatingHook || selectedEvents.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ink)] px-3.5 py-2 text-xs font-medium text-white disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--btn-primary-bg)] px-3.5 py-2 text-xs font-medium text-[var(--btn-primary-ink)] disabled:opacity-50 cursor-pointer"
             >
               {creatingHook ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
               {dict.developers.createWebhookButton}
@@ -498,7 +498,7 @@ export function DevelopersConsole({
           {/* Registered webhooks */}
           <div className="space-y-3">
             {webhooks.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[var(--border-strong)] bg-white p-6 text-center text-xs text-[var(--ink-muted)]">
+              <p className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)] p-6 text-center text-xs text-[var(--ink-muted)]">
                 {dict.developers.noWebhooks}
               </p>
             ) : (
@@ -516,7 +516,7 @@ export function DevelopersConsole({
                             {hook.url}
                           </code>
                           {hook.is_demo_sink ? (
-                            <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 border border-blue-200">
+                            <span className="rounded border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--accent-ink)]">
                               {dict.developers.demoSinkLabel}
                             </span>
                           ) : null}
@@ -544,7 +544,7 @@ export function DevelopersConsole({
                           type="button"
                           disabled={testingHookId === hook.id}
                           onClick={() => void handleSendTest(hook.id)}
-                          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--surface-muted)] cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--surface-muted)] cursor-pointer"
                         >
                           {testingHookId === hook.id ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -556,7 +556,7 @@ export function DevelopersConsole({
                         <button
                           type="button"
                           onClick={() => void handleToggleHook(hook)}
-                          className="rounded-md border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--surface-muted)] cursor-pointer"
+                          className="rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--surface-muted)] cursor-pointer"
                         >
                           {hook.is_active ? dict.common.inactive : dict.common.active}
                         </button>
@@ -604,7 +604,7 @@ export function DevelopersConsole({
           <div className="space-y-3">
             <h2 className="text-sm font-semibold">{dict.developers.deliveriesHeading}</h2>
             {deliveries.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[var(--border-strong)] bg-white p-6 text-center text-xs text-[var(--ink-muted)]">
+              <p className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)] p-6 text-center text-xs text-[var(--ink-muted)]">
                 {dict.developers.noDeliveries}
               </p>
             ) : (
@@ -639,7 +639,7 @@ export function DevelopersConsole({
                           type="button"
                           disabled={retryingId === d.id}
                           onClick={() => void handleRetry(d.id)}
-                          className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-white px-2 py-1 text-[11px] font-medium hover:bg-[var(--surface-muted)] cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-[11px] font-medium hover:bg-[var(--surface-muted)] cursor-pointer"
                         >
                           <RefreshCw className={`h-3 w-3 ${retryingId === d.id ? 'animate-spin' : ''}`} />
                           {dict.common.retry}
@@ -668,7 +668,7 @@ export function DevelopersConsole({
                             <span className="font-semibold text-[var(--ink-secondary)]">
                               {dict.developers.deliveryResponse}:
                             </span>
-                            <pre className="mt-1 overflow-auto rounded border border-[var(--border)] bg-white p-2 font-mono text-[var(--ink)]">
+                            <pre className="mt-1 overflow-auto rounded border border-[var(--border)] bg-[var(--input-bg)] p-2 font-mono text-[var(--ink)]">
                               {d.response_body || '(empty)'}
                             </pre>
                           </div>
@@ -694,7 +694,7 @@ export function DevelopersConsole({
             aria-modal="true"
             aria-label={dict.developers.keyCreatedTitle}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-xl border border-[var(--border-strong)] bg-white p-6 shadow-xl space-y-4"
+            className="w-full max-w-md rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-6 shadow-xl space-y-4"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold">{dict.developers.keyCreatedTitle}</h2>
@@ -707,7 +707,7 @@ export function DevelopersConsole({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="text-xs text-[var(--warning)] rounded-lg border border-amber-200 bg-[var(--warning-soft)] p-3">
+            <p className="text-xs text-[var(--warning-ink)] rounded-lg border border-[var(--warning-border)] bg-[var(--warning-soft)] p-3">
               {dict.developers.keyCreatedWarning}
             </p>
             <div className="flex items-center gap-2">
@@ -717,7 +717,7 @@ export function DevelopersConsole({
               <button
                 type="button"
                 onClick={() => void copyText('newkey', revealedKey)}
-                className="inline-flex items-center gap-1 rounded-lg bg-[var(--ink)] px-3 py-2 text-xs font-medium text-white cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg bg-[var(--btn-primary-bg)] px-3 py-2 text-xs font-medium text-[var(--btn-primary-ink)] cursor-pointer"
               >
                 {copiedId === 'newkey' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copiedId === 'newkey' ? dict.common.copied : dict.common.copy}
@@ -732,8 +732,8 @@ export function DevelopersConsole({
           role="status"
           className={`fixed right-5 bottom-5 z-50 rounded-lg border px-4 py-2.5 text-xs font-medium shadow-lg ${
             toast.kind === 'ok'
-              ? 'border-emerald-200 bg-[var(--success-soft)] text-[var(--success)]'
-              : 'border-red-200 bg-[var(--danger-soft)] text-[var(--danger)]'
+              ? 'border-[var(--success-border)] bg-[var(--success-soft)] text-[var(--success)]'
+              : 'border-[var(--danger-border)] bg-[var(--danger-soft)] text-[var(--danger)]'
           }`}
         >
           {toast.text}

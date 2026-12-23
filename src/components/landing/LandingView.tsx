@@ -14,6 +14,8 @@ import {
 import { useI18n } from '@/i18n/provider';
 import { LogoMark } from '@/components/shared/LogoMark';
 import { LocaleToggle } from '@/components/shared/LocaleToggle';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
+import { AuthorLinks } from '@/components/shared/AuthorLinks';
 import { DemoLoginButton } from '@/components/auth/DemoLoginButton';
 
 export function LandingView() {
@@ -65,11 +67,12 @@ export function LandingView() {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
             <LocaleToggle />
             <Link
               href="/login"
-              className="hidden rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)] sm:inline-flex"
+              className="hidden rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)] sm:inline-flex"
             >
               {dict.common.signIn}
             </Link>
@@ -83,7 +86,7 @@ export function LandingView() {
         <section className="mx-auto max-w-6xl px-4 pt-14 pb-16 lg:px-6 lg:pt-20 lg:pb-20">
           <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-6 space-y-6">
-              <p className="inline-flex items-center gap-2 rounded-md border border-[var(--border-strong)] bg-white px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--ink-secondary)]">
+              <p className="inline-flex items-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--ink-secondary)]">
                 {dict.landing.kicker}
               </p>
 
@@ -99,7 +102,7 @@ export function LandingView() {
                 <DemoLoginButton />
                 <Link
                   href="/playground"
-                  className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-white px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)]"
+                  className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)]"
                 >
                   <FlaskConical className="h-4 w-4 text-[var(--ink-secondary)]" />
                   {dict.landing.secondaryCta}
@@ -116,17 +119,17 @@ export function LandingView() {
 
             {/* Crisp Product UI Preview */}
             <div className="lg:col-span-6">
-              <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-white shadow-sm">
+              <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-sm">
                 <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-muted)]/70 px-4 py-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-stone-300" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-stone-300" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-stone-300" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-strong)]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-strong)]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-strong)]" />
                     <span className="ml-2 font-mono text-[11px] text-[var(--ink-muted)]">
                       acme-cloud / feedback
                     </span>
                   </div>
-                  <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-700 border border-emerald-200">
+                  <span className="rounded border border-[var(--success-border)] bg-[var(--success-soft)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--success)]">
                     200 OK · HMAC
                   </span>
                 </div>
@@ -143,13 +146,28 @@ export function LandingView() {
 
                   <div className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--bg)]">
                     {[
-                      { votes: 68, title: 'Linear & Jira two-way status sync', badge: dict.status.in_progress, tone: 'bg-amber-50 text-amber-800 border-amber-200' },
-                      { votes: 42, title: 'Role-scoped webhook signing secrets rotation', badge: dict.status.planned, tone: 'bg-blue-50 text-blue-700 border-blue-200' },
-                      { votes: 54, title: 'Dark mode surface for Shadow DOM widget', badge: dict.status.shipped, tone: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+                      {
+                        votes: 68,
+                        title: 'Linear & Jira two-way status sync',
+                        badge: dict.status.in_progress,
+                        tone: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+                      },
+                      {
+                        votes: 42,
+                        title: 'Role-scoped webhook signing secrets rotation',
+                        badge: dict.status.planned,
+                        tone: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-800',
+                      },
+                      {
+                        votes: 54,
+                        title: 'Dark mode surface for Shadow DOM widget',
+                        badge: dict.status.shipped,
+                        tone: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
+                      },
                     ].map((row) => (
                       <div key={row.title} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
                         <div className="flex min-w-0 items-center gap-3">
-                          <span className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-md border border-[var(--border)] bg-white text-[11px] font-semibold tabular-nums">
+                          <span className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[11px] font-semibold tabular-nums">
                             <ChevronUp className="h-3 w-3 text-[var(--ink-muted)] -mb-0.5" />
                             {row.votes}
                           </span>
@@ -164,7 +182,7 @@ export function LandingView() {
                     ))}
                   </div>
 
-                  <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-white px-3.5 py-2.5">
+                  <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5">
                     <div className="space-y-0.5">
                       <p className="text-xs font-medium text-[var(--ink)]">
                         {dict.landing.previewWidgetTitle}
@@ -206,10 +224,10 @@ export function LandingView() {
                   >
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-white text-[var(--ink)]">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)]">
                           <Icon className="h-4 w-4" />
                         </span>
-                        <span className="rounded bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-secondary)] border border-[var(--border)]">
+                        <span className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-secondary)]">
                           {proof.metric}
                         </span>
                       </div>
@@ -227,9 +245,16 @@ export function LandingView() {
       </main>
 
       <footer className="border-t border-[var(--border)] bg-[var(--bg)] py-6">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 text-xs text-[var(--ink-muted)] lg:px-6">
-          <span>{dict.landing.footerNote}</span>
-          <span>{dict.landing.builtBy}</span>
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 text-xs text-[var(--ink-muted)] lg:px-6">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>{dict.landing.builtBy}</span>
+            <span className="text-[var(--border-strong)]">·</span>
+            <span>{dict.landing.footerNote}</span>
+          </div>
+          <AuthorLinks
+            portfolioLabel={dict.landing.portfolioLink}
+            githubLabel={dict.landing.githubLink}
+          />
         </div>
       </footer>
     </div>

@@ -69,7 +69,7 @@ export function RoadmapBoard({
                   <span className={`h-2 w-2 rounded-full ${COLUMN_DOT[col]}`} />
                   {dict.status[col]}
                 </h2>
-                <span className="rounded-md bg-white px-2 py-0.5 text-xs font-medium text-[var(--ink-muted)] border border-[var(--border)] tabular-nums">
+                <span className="rounded-md bg-[var(--surface)] px-2 py-0.5 text-xs font-medium text-[var(--ink-muted)] border border-[var(--border)] tabular-nums">
                   {colItems.length}
                 </span>
               </div>
@@ -83,7 +83,7 @@ export function RoadmapBoard({
                   {colItems.map((item) => (
                     <article
                       key={item.id}
-                      className="rounded-lg border border-[var(--border)] bg-white p-3.5 shadow-2xs"
+                      className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-2xs"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <Link
@@ -127,8 +127,8 @@ export function RoadmapBoard({
           role="status"
           className={`fixed right-5 bottom-5 z-50 rounded-lg border px-4 py-2.5 text-xs font-medium shadow-lg ${
             toast.kind === 'ok'
-              ? 'border-emerald-200 bg-[var(--success-soft)] text-[var(--success)]'
-              : 'border-red-200 bg-[var(--danger-soft)] text-[var(--danger)]'
+              ? 'border-[var(--success-border)] bg-[var(--success-soft)] text-[var(--success)]'
+              : 'border-[var(--danger-border)] bg-[var(--danger-soft)] text-[var(--danger)]'
           }`}
         >
           {toast.text}

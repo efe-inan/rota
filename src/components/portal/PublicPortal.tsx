@@ -15,6 +15,8 @@ import {
 import { useI18n } from '@/i18n/provider';
 import { LogoMark } from '@/components/shared/LogoMark';
 import { LocaleToggle } from '@/components/shared/LocaleToggle';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
+import { AuthorLinks } from '@/components/shared/AuthorLinks';
 import {
   CategoryBadge,
   ReleaseLabelBadge,
@@ -223,18 +225,19 @@ export function PublicPortal({
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <ThemeToggle />
               <LocaleToggle />
               {adminHref ? (
                 <Link
                   href={adminHref}
-                  className="rounded-lg border border-[var(--border-strong)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)]"
+                  className="rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)]"
                 >
                   {dict.portal.adminLink}
                 </Link>
               ) : (
                 <Link
                   href="/login"
-                  className="rounded-lg border border-[var(--border-strong)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)]"
+                  className="rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)]"
                 >
                   {dict.common.signIn}
                 </Link>
@@ -242,7 +245,7 @@ export function PublicPortal({
               <button
                 type="button"
                 onClick={() => setSubmitOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ink)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#27272a] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--btn-primary-bg)] px-3 py-1.5 text-xs font-medium text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover)] cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {dict.portal.submitFeedback}
@@ -275,13 +278,13 @@ export function PublicPortal({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={dict.feedback.searchPlaceholder}
-                  className="w-full rounded-lg border border-[var(--border)] bg-white py-2 pr-3 pl-9 text-sm"
+                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--input-bg)] py-2 pr-3 pl-9 text-sm text-[var(--ink)]"
                 />
               </div>
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="rounded-lg border border-[var(--border)] bg-white px-2.5 py-2 text-xs font-medium"
+                className="rounded-lg border border-[var(--border)] bg-[var(--input-bg)] px-2.5 py-2 text-xs font-medium text-[var(--ink)]"
               >
                 <option value="all">
                   {dict.common.category}: {dict.common.all}
@@ -295,7 +298,7 @@ export function PublicPortal({
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as 'votes' | 'newest')}
-                className="rounded-lg border border-[var(--border)] bg-white px-2.5 py-2 text-xs font-medium"
+                className="rounded-lg border border-[var(--border)] bg-[var(--input-bg)] px-2.5 py-2 text-xs font-medium text-[var(--ink)]"
               >
                 <option value="votes">{dict.feedback.sortVotes}</option>
                 <option value="newest">{dict.feedback.sortNewest}</option>
@@ -303,11 +306,11 @@ export function PublicPortal({
             </div>
 
             {filteredItems.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-white p-10 text-center text-sm text-[var(--ink-muted)]">
+              <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)] p-10 text-center text-sm text-[var(--ink-muted)]">
                 {dict.portal.noResults}
               </div>
             ) : (
-              <div className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-white">
+              <div className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
                 {filteredItems.map((item) => {
                   const isVoted = votedIds.has(item.id);
                   const itemComments = comments.filter((c) => c.feedback_id === item.id);
@@ -374,8 +377,8 @@ export function PublicPortal({
                                       key={c.id}
                                       className={`rounded-md border p-2.5 text-xs ${
                                         c.is_official
-                                          ? 'border-blue-200 bg-[var(--accent-soft)]/60'
-                                          : 'border-[var(--border)] bg-white'
+                                          ? 'border-[var(--accent-border)] bg-[var(--accent-soft)]/70'
+                                          : 'border-[var(--border)] bg-[var(--surface)]'
                                       }`}
                                     >
                                       <div className="flex items-center gap-1.5 font-medium text-[var(--ink)]">
@@ -402,13 +405,13 @@ export function PublicPortal({
                                     value={commentBody}
                                     onChange={(e) => setCommentBody(e.target.value)}
                                     placeholder={dict.feedback.commentPlaceholder}
-                                    className="flex-1 rounded-md border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-xs"
+                                    className="flex-1 rounded-md border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 py-1.5 text-xs text-[var(--ink)]"
                                   />
                                   <button
                                     type="button"
                                     disabled={postingComment || !commentBody.trim()}
                                     onClick={() => void handlePostComment(item.id)}
-                                    className="inline-flex items-center gap-1 rounded-md bg-[var(--ink)] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50 cursor-pointer"
+                                    className="inline-flex items-center gap-1 rounded-md bg-[var(--btn-primary-bg)] px-3 py-1.5 text-xs font-medium text-[var(--btn-primary-ink)] disabled:opacity-50 cursor-pointer"
                                   >
                                     <Send className="h-3 w-3" />
                                     {dict.feedback.postComment}
@@ -446,7 +449,7 @@ export function PublicPortal({
                 >
                   <div className="mb-3 flex items-center justify-between">
                     <h2 className="text-sm font-semibold">{dict.status[col]}</h2>
-                    <span className="rounded border border-[var(--border)] bg-white px-2 py-0.5 text-xs font-medium text-[var(--ink-muted)] tabular-nums">
+                    <span className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs font-medium text-[var(--ink-muted)] tabular-nums">
                       {colItems.length}
                     </span>
                   </div>
@@ -461,7 +464,7 @@ export function PublicPortal({
                         return (
                           <article
                             key={item.id}
-                            className="flex items-start justify-between gap-2 rounded-lg border border-[var(--border)] bg-white p-3"
+                            className="flex items-start justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3"
                           >
                             <div className="space-y-1.5">
                               <h3 className="text-sm font-medium text-[var(--ink)]">
@@ -495,14 +498,14 @@ export function PublicPortal({
         {tab === 'changelog' ? (
           <div className="mx-auto max-w-3xl space-y-6">
             {changelogEntries.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-white p-10 text-center text-sm text-[var(--ink-muted)]">
+              <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)] p-10 text-center text-sm text-[var(--ink-muted)]">
                 {dict.portal.emptyChangelog}
               </div>
             ) : (
               changelogEntries.map((entry) => (
                 <article
                   key={entry.id}
-                  className="rounded-xl border border-[var(--border)] bg-white p-6"
+                  className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6"
                 >
                   <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
                     <ReleaseLabelBadge label={entry.label} />
@@ -533,10 +536,16 @@ export function PublicPortal({
         ) : null}
       </main>
 
-      <footer className="border-t border-[var(--border)] bg-[var(--surface)] py-4 text-center text-xs text-[var(--ink-muted)]">
-        <Link href="/" className="hover:text-[var(--ink)]">
-          {dict.portal.poweredBy}
-        </Link>
+      <footer className="border-t border-[var(--border)] bg-[var(--surface)] py-4 text-xs text-[var(--ink-muted)]">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 lg:px-6">
+          <Link href="/" className="hover:text-[var(--ink)]">
+            {dict.portal.poweredBy}
+          </Link>
+          <AuthorLinks
+            portfolioLabel={dict.landing.portfolioLink}
+            githubLabel={dict.landing.githubLink}
+          />
+        </div>
       </footer>
 
       {submitOpen ? (
@@ -549,7 +558,7 @@ export function PublicPortal({
             aria-modal="true"
             aria-label={dict.portal.submitFeedback}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-xl border border-[var(--border-strong)] bg-white p-6 shadow-xl"
+            className="w-full max-w-md rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-6 shadow-xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold">{dict.portal.submitFeedback}</h2>
@@ -596,7 +605,7 @@ export function PublicPortal({
                   id="p-cat"
                   value={category}
                   onChange={(e) => setCategory(e.target.value as (typeof CATEGORIES)[number])}
-                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 py-2 text-sm text-[var(--ink)]"
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -655,7 +664,7 @@ export function PublicPortal({
       {toast ? (
         <div
           role="status"
-          className="fixed right-5 bottom-5 z-50 rounded-lg border border-[var(--border-strong)] bg-[var(--ink)] px-4 py-2.5 text-xs font-medium text-white shadow-lg"
+          className="fixed right-5 bottom-5 z-50 rounded-lg border border-[var(--border-strong)] bg-[var(--btn-primary-bg)] px-4 py-2.5 text-xs font-medium text-[var(--btn-primary-ink)] shadow-lg"
         >
           {toast}
         </div>

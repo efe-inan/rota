@@ -8,6 +8,8 @@ import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { useI18n } from '@/i18n/provider';
 import { LogoMark } from '@/components/shared/LogoMark';
 import { LocaleToggle } from '@/components/shared/LocaleToggle';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
+import { AuthorLinks } from '@/components/shared/AuthorLinks';
 import { DemoLoginButton } from './DemoLoginButton';
 
 export function AuthForm({
@@ -85,7 +87,10 @@ export function AuthForm({
           <LogoMark className="h-6 w-6" />
           <span>{dict.common.brand}</span>
         </Link>
-        <LocaleToggle />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <LocaleToggle />
+        </div>
       </header>
 
       <main className="mx-auto my-8 w-full max-w-md rounded-xl border border-[var(--border)] bg-[var(--surface)] p-7 shadow-xs">
@@ -108,7 +113,7 @@ export function AuthForm({
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
-                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]"
+                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]"
               />
             </div>
           ) : null}
@@ -124,7 +129,7 @@ export function AuthForm({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-sm text-[var(--ink)]"
+              className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--ink)]"
             />
           </div>
 
@@ -140,13 +145,13 @@ export function AuthForm({
               onChange={(e) => setPassword(e.target.value)}
               required
               minLength={mode === 'signup' ? 8 : undefined}
-              className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-sm text-[var(--ink)]"
+              className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--ink)]"
             />
           </div>
 
           {error ? (
             <p
-              className="rounded-lg border border-red-200 bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]"
+              className="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]"
               role="alert"
             >
               {error}
@@ -193,8 +198,12 @@ export function AuthForm({
         </p>
       </main>
 
-      <footer className="mx-auto w-full max-w-5xl text-center text-xs text-[var(--ink-muted)]">
-        {dict.landing.builtBy}
+      <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-center gap-4 text-xs text-[var(--ink-muted)]">
+        <span>{dict.landing.builtBy}</span>
+        <AuthorLinks
+          portfolioLabel={dict.landing.portfolioLink}
+          githubLabel={dict.landing.githubLink}
+        />
       </footer>
     </div>
   );

@@ -11,11 +11,14 @@ import {
   Map,
   Megaphone,
   MessageSquare,
+  Moon,
   Search,
   Settings,
+  Sun,
   Terminal,
 } from 'lucide-react';
 import { useI18n } from '@/i18n/provider';
+import { useTheme } from '@/components/theme/ThemeProvider';
 
 export interface PaletteFeedbackItem {
   id: string;
@@ -59,6 +62,7 @@ function CommandPaletteDialog({
   feedbackItems: PaletteFeedbackItem[];
 }) {
   const { locale, dict, setLocale } = useI18n();
+  const { theme, toggleTheme } = useTheme();
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -125,6 +129,13 @@ function CommandPaletteDialog({
         run: () => void setLocale(locale === 'en' ? 'tr' : 'en'),
       },
       {
+        id: 'act-theme',
+        group: dict.commandPalette.actionsGroup,
+        label: dict.commandPalette.toggleTheme,
+        icon: theme === 'dark' ? Sun : Moon,
+        run: () => void toggleTheme(),
+      },
+      {
         id: 'act-portal',
         group: dict.commandPalette.actionsGroup,
         label: dict.commandPalette.goPortal,
@@ -155,7 +166,7 @@ function CommandPaletteDialog({
     return [...navItems, ...quickActions]
       .filter((item) => !q || item.label.toLowerCase().includes(q))
       .concat(matchedFeedback);
-  }, [dict, feedbackItems, locale, projectSlug, query, router, setLocale, workspaceSlug]);
+  }, [dict, feedbackItems, locale, projectSlug, query, router, setLocale, theme, toggleTheme, workspaceSlug]);
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'Escape') {
@@ -183,7 +194,7 @@ function CommandPaletteDialog({
       aria-label={dict.commandPalette.placeholder}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-xl border border-[var(--border-strong)] bg-white shadow-xl"
+        className="w-full max-w-lg overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] shadow-xl"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >

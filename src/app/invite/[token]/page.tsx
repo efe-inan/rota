@@ -4,6 +4,8 @@ import { createAdminClient, getAuthenticatedUser } from '@/lib/supabase/server';
 import { getDictionary, getLocale } from '@/i18n/server';
 import { LogoMark } from '@/components/shared/LogoMark';
 import { LocaleToggle } from '@/components/shared/LocaleToggle';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
+import { AuthorLinks } from '@/components/shared/AuthorLinks';
 import { acceptInviteAction } from './actions';
 
 async function loadInviteData(token: string) {
@@ -57,7 +59,10 @@ export default async function InvitePage({
           <LogoMark className="h-6 w-6" />
           <span>{dict.common.brand}</span>
         </Link>
-        <LocaleToggle />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <LocaleToggle />
+        </div>
       </header>
 
       <main className="mx-auto my-8 w-full max-w-md rounded-xl border border-[var(--border)] bg-[var(--surface)] p-7 shadow-xs">
@@ -65,7 +70,7 @@ export default async function InvitePage({
 
         {isInvalid ? (
           <p className="mt-3 text-sm text-[var(--danger)]">{dict.auth.inviteInvalid}</p>
-        ) : isExpired || error === 'expired' ? (
+        ) : isExpired ? (
           <p className="mt-3 text-sm text-[var(--danger)]">{dict.auth.inviteExpired}</p>
         ) : (
           <div className="mt-3 space-y-4">
@@ -100,7 +105,7 @@ export default async function InvitePage({
                   </Link>
                   <Link
                     href={`/login?next=${encodeURIComponent(`/invite/${token}`)}`}
-                    className="flex-1 rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-center text-sm font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)]"
+                    className="flex-1 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-center text-sm font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)]"
                   >
                     {dict.common.signIn}
                   </Link>
@@ -111,8 +116,12 @@ export default async function InvitePage({
         )}
       </main>
 
-      <footer className="mx-auto w-full max-w-5xl text-center text-xs text-[var(--ink-muted)]">
-        {dict.landing.builtBy}
+      <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-center gap-4 text-xs text-[var(--ink-muted)]">
+        <span>{dict.landing.builtBy}</span>
+        <AuthorLinks
+          portfolioLabel={dict.landing.portfolioLink}
+          githubLabel={dict.landing.githubLink}
+        />
       </footer>
     </div>
   );

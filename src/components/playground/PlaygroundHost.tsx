@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { ArrowLeft, ExternalLink, ShieldAlert } from 'lucide-react';
 import { useI18n } from '@/i18n/provider';
 import { LocaleToggle } from '@/components/shared/LocaleToggle';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
+import { AuthorLinks } from '@/components/shared/AuthorLinks';
 import { LogoMark } from '@/components/shared/LogoMark';
 
 declare global {
@@ -73,7 +75,7 @@ export function PlaygroundHost({ projectKey }: { projectKey: string }) {
   return (
     <div className="min-h-screen bg-[var(--bg)]">
       {/* Control bar (never mutated by stress scope) */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-white/95 backdrop-blur-xs">
+      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-xs">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
             <Link
@@ -90,11 +92,12 @@ export function PlaygroundHost({ projectKey }: { projectKey: string }) {
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <ThemeToggle />
             <LocaleToggle />
             <Link
               href="/p/acme-cloud"
-              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)]"
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)]"
             >
               {dict.playground.openDemoPortal}
               <ExternalLink className="h-3 w-3" />
@@ -106,11 +109,11 @@ export function PlaygroundHost({ projectKey }: { projectKey: string }) {
       <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 lg:grid-cols-12">
         {/* Live Widget Controls */}
         <aside className="lg:col-span-4 space-y-4">
-          <div className="rounded-xl border border-[var(--border)] bg-white p-5 space-y-4">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
             <h2 className="text-sm font-semibold">{dict.playground.controlsHeading}</h2>
 
             {/* CSS Stress Test Toggle */}
-            <label className="flex items-start gap-3 rounded-lg border border-red-200 bg-[var(--danger-soft)]/60 p-3 cursor-pointer">
+            <label className="flex items-start gap-3 rounded-lg border border-[var(--danger-border)] bg-[var(--danger-soft)]/70 p-3 cursor-pointer">
               <input
                 type="checkbox"
                 checked={stressTest}
@@ -119,11 +122,11 @@ export function PlaygroundHost({ projectKey }: { projectKey: string }) {
                 className="mt-0.5 h-4 w-4 accent-red-600"
               />
               <span className="space-y-0.5">
-                <span className="flex items-center gap-1.5 text-xs font-semibold text-red-900">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--danger-ink)]">
                   <ShieldAlert className="h-3.5 w-3.5" />
                   {dict.playground.stressTestLabel}
                 </span>
-                <span className="block text-[11px] leading-snug text-red-800">
+                <span className="block text-[11px] leading-snug text-[var(--danger)]">
                   {dict.playground.stressTestDesc}
                 </span>
               </span>
@@ -137,7 +140,7 @@ export function PlaygroundHost({ projectKey }: { projectKey: string }) {
                 id="pg-lang"
                 value={widgetLang}
                 onChange={(e) => setWidgetLang(e.target.value as 'en' | 'tr')}
-                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-2 text-sm"
+                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 py-2 text-sm text-[var(--ink)]"
               >
                 <option value="en">English (en)</option>
                 <option value="tr">Türkçe (tr)</option>
@@ -152,7 +155,7 @@ export function PlaygroundHost({ projectKey }: { projectKey: string }) {
                 id="pg-pos"
                 value={position}
                 onChange={(e) => setPosition(e.target.value as 'bottom-right' | 'bottom-left')}
-                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-2 text-sm"
+                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 py-2 text-sm text-[var(--ink)]"
               >
                 <option value="bottom-right">{dict.widgetStudio.positionRight}</option>
                 <option value="bottom-left">{dict.widgetStudio.positionLeft}</option>
@@ -188,7 +191,7 @@ export function PlaygroundHost({ projectKey }: { projectKey: string }) {
 
         {/* Simulated Host SaaS Application */}
         <section
-          className={`host-stress-scope lg:col-span-8 rounded-2xl border border-[var(--border)] bg-white p-8 space-y-6 shadow-xs ${
+          className={`host-stress-scope lg:col-span-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 space-y-6 shadow-xs ${
             stressTest ? 'border-red-400' : ''
           }`}
         >
@@ -231,6 +234,16 @@ export function PlaygroundHost({ projectKey }: { projectKey: string }) {
           </div>
         </section>
       </main>
+
+      <footer className="border-t border-[var(--border)] bg-[var(--bg)] py-5">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 text-xs text-[var(--ink-muted)]">
+          <span>{dict.landing.builtBy}</span>
+          <AuthorLinks
+            portfolioLabel={dict.landing.portfolioLink}
+            githubLabel={dict.landing.githubLink}
+          />
+        </div>
+      </footer>
     </div>
   );
 }

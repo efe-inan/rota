@@ -24,6 +24,29 @@ test.describe('Rota E2E', () => {
     );
   });
 
+  test('dark mode toggle persists across reload and footer exposes portfolio & GitHub links', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    // Verify footer links to portfolio and GitHub
+    const portfolioLink = page.locator('footer a[href="https://efeinan.dev"]');
+    const githubLink = page.locator('footer a[href="https://github.com/efe-inan"]');
+    await expect(portfolioLink).toBeVisible();
+    await expect(githubLink).toBeVisible();
+
+    // Toggle dark mode on and verify persistence after reload
+    await page.getByTestId('theme-toggle').click();
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+
+    await page.reload();
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+
+    // Toggle back to light mode
+    await page.getByTestId('theme-toggle').click();
+    await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+  });
+
   test('demo login -> create feedback -> roadmap move -> changelog publish -> verified webhook delivery', async ({
     page,
   }) => {

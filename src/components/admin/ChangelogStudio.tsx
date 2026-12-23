@@ -136,7 +136,7 @@ export function ChangelogStudio({
         <button
           type="button"
           onClick={startNew}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ink)] px-3.5 py-2 text-sm font-medium text-white hover:bg-[#27272a] cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--btn-primary-bg)] px-3.5 py-2 text-sm font-medium text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover)] cursor-pointer"
         >
           <Plus className="h-4 w-4" />
           {dict.changelog.newEntry}
@@ -161,7 +161,7 @@ export function ChangelogStudio({
                   onClick={() => loadEntry(entry)}
                   className={`w-full rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
                     isSelected
-                      ? 'border-[var(--ink)] bg-white shadow-xs'
+                      ? 'border-[var(--ink)] bg-[var(--surface-elevated)] shadow-xs'
                       : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)]'
                   }`}
                 >
@@ -223,7 +223,7 @@ export function ChangelogStudio({
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-sm"
+              className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--ink)]"
             />
           </div>
 
@@ -238,7 +238,7 @@ export function ChangelogStudio({
                 value={version}
                 onChange={(e) => setVersion(e.target.value)}
                 placeholder={dict.changelog.versionPlaceholder}
-                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 font-mono text-sm"
+                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-2 font-mono text-sm text-[var(--ink)]"
               />
             </div>
             <div>
@@ -249,7 +249,7 @@ export function ChangelogStudio({
                 id="cl-label"
                 value={label}
                 onChange={(e) => setLabel(e.target.value as (typeof LABELS)[number])}
-                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-sm"
+                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--ink)]"
               >
                 {LABELS.map((l) => (
                   <option key={l} value={l}>
@@ -270,7 +270,7 @@ export function ChangelogStudio({
                   type="button"
                   onClick={() => setTab('write')}
                   className={`rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer ${
-                    tab === 'write' ? 'bg-white text-[var(--ink)] shadow-2xs' : 'text-[var(--ink-secondary)]'
+                    tab === 'write' ? 'bg-[var(--surface-elevated)] text-[var(--ink)] shadow-2xs' : 'text-[var(--ink-secondary)]'
                   }`}
                 >
                   {dict.changelog.writeTab}
@@ -279,7 +279,7 @@ export function ChangelogStudio({
                   type="button"
                   onClick={() => void openPreview()}
                   className={`rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer ${
-                    tab === 'preview' ? 'bg-white text-[var(--ink)] shadow-2xs' : 'text-[var(--ink-secondary)]'
+                    tab === 'preview' ? 'bg-[var(--surface-elevated)] text-[var(--ink)] shadow-2xs' : 'text-[var(--ink-secondary)]'
                   }`}
                 >
                   {dict.changelog.previewTab}
@@ -294,7 +294,7 @@ export function ChangelogStudio({
                 value={bodyMd}
                 onChange={(e) => setBodyMd(e.target.value)}
                 placeholder={dict.changelog.markdownPlaceholder}
-                className="w-full rounded-lg border border-[var(--border-strong)] bg-white p-3 font-mono text-xs leading-relaxed text-[var(--ink)]"
+                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] p-3 font-mono text-xs leading-relaxed text-[var(--ink)]"
               />
             ) : (
               <div
@@ -311,7 +311,7 @@ export function ChangelogStudio({
                 type="button"
                 disabled={saving || !title.trim()}
                 onClick={() => void handleSave('draft')}
-                className="rounded-lg border border-[var(--border-strong)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)] disabled:opacity-50 cursor-pointer"
+                className="rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)] disabled:opacity-50 cursor-pointer"
               >
                 {active?.status === 'published' && !isNew
                   ? dict.changelog.unpublish
@@ -340,8 +340,8 @@ export function ChangelogStudio({
           role="status"
           className={`fixed right-5 bottom-5 z-50 rounded-lg border px-4 py-2.5 text-xs font-medium shadow-lg ${
             toast.kind === 'ok'
-              ? 'border-emerald-200 bg-[var(--success-soft)] text-[var(--success)]'
-              : 'border-red-200 bg-[var(--danger-soft)] text-[var(--danger)]'
+              ? 'border-[var(--success-border)] bg-[var(--success-soft)] text-[var(--success)]'
+              : 'border-[var(--danger-border)] bg-[var(--danger-soft)] text-[var(--danger)]'
           }`}
         >
           {toast.text}

@@ -149,7 +149,7 @@ export function FeedbackBoard({
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ink)] px-3.5 py-2 text-sm font-medium text-white hover:bg-[#27272a] cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--btn-primary-bg)] px-3.5 py-2 text-sm font-medium text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover)] cursor-pointer"
         >
           <Plus className="h-4 w-4" />
           {dict.feedback.newButton}
@@ -174,7 +174,7 @@ export function FeedbackBoard({
           aria-label={dict.feedback.filterStatus}
           value={statusFilter}
           onChange={(e) => updateQuery({ status: e.target.value })}
-          className="rounded-lg border border-[var(--border)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--ink)]"
+          className="rounded-lg border border-[var(--border)] bg-[var(--input-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink)]"
         >
           <option value="all">
             {dict.feedback.filterStatus}: {dict.common.all}
@@ -190,7 +190,7 @@ export function FeedbackBoard({
           aria-label={dict.feedback.filterCategory}
           value={categoryFilter}
           onChange={(e) => updateQuery({ category: e.target.value })}
-          className="rounded-lg border border-[var(--border)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--ink)]"
+          className="rounded-lg border border-[var(--border)] bg-[var(--input-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink)]"
         >
           <option value="all">
             {dict.feedback.filterCategory}: {dict.common.all}
@@ -206,7 +206,7 @@ export function FeedbackBoard({
           aria-label={dict.feedback.sortLabel}
           value={sortBy}
           onChange={(e) => updateQuery({ sort: e.target.value })}
-          className="rounded-lg border border-[var(--border)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--ink)]"
+          className="rounded-lg border border-[var(--border)] bg-[var(--input-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink)]"
         >
           <option value="votes">{dict.feedback.sortVotes}</option>
           <option value="newest">{dict.feedback.sortNewest}</option>
@@ -266,7 +266,7 @@ export function FeedbackBoard({
                     aria-label={`${dict.common.status}: ${item.title}`}
                     value={item.status}
                     onChange={(e) => void handleStatusChange(item.id, e.target.value)}
-                    className="rounded-md border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--ink)]"
+                    className="rounded-md border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink)]"
                   >
                     {STATUSES.map((s) => (
                       <option key={s} value={s}>
@@ -292,7 +292,7 @@ export function FeedbackBoard({
             aria-modal="true"
             aria-label={dict.feedback.newButton}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-xl border border-[var(--border-strong)] bg-white p-6 shadow-xl"
+            className="w-full max-w-md rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-6 shadow-xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-[var(--ink)]">
@@ -322,7 +322,7 @@ export function FeedbackBoard({
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder={dict.feedback.itemTitlePlaceholder}
-                  className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-sm"
+                  className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--ink)]"
                 />
               </div>
               <div>
@@ -335,7 +335,7 @@ export function FeedbackBoard({
                   value={newDesc}
                   onChange={(e) => setNewDesc(e.target.value)}
                   placeholder={dict.feedback.itemDescriptionPlaceholder}
-                  className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-sm"
+                  className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--ink)]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -347,7 +347,7 @@ export function FeedbackBoard({
                     id="fb-cat"
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value as (typeof CATEGORIES)[number])}
-                    className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-2 text-sm"
+                    className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 py-2 text-sm text-[var(--ink)]"
                   >
                     {CATEGORIES.map((c) => (
                       <option key={c} value={c}>
@@ -364,7 +364,7 @@ export function FeedbackBoard({
                     id="fb-status"
                     value={newStatus}
                     onChange={(e) => setNewStatus(e.target.value as (typeof STATUSES)[number])}
-                    className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-2 text-sm"
+                    className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 py-2 text-sm text-[var(--ink)]"
                   >
                     {STATUSES.map((s) => (
                       <option key={s} value={s}>
@@ -378,7 +378,7 @@ export function FeedbackBoard({
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-lg border border-[var(--border-strong)] bg-white px-3.5 py-2 text-sm font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)] cursor-pointer"
+                  className="rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)] cursor-pointer"
                 >
                   {dict.common.cancel}
                 </button>
@@ -412,8 +412,8 @@ export function FeedbackBoard({
           role="status"
           className={`fixed right-5 bottom-5 z-50 rounded-lg border px-4 py-2.5 text-xs font-medium shadow-lg ${
             toast.kind === 'ok'
-              ? 'border-emerald-200 bg-[var(--success-soft)] text-[var(--success)]'
-              : 'border-red-200 bg-[var(--danger-soft)] text-[var(--danger)]'
+              ? 'border-[var(--success-border)] bg-[var(--success-soft)] text-[var(--success)]'
+              : 'border-[var(--danger-border)] bg-[var(--danger-soft)] text-[var(--danger)]'
           }`}
         >
           {toast.text}

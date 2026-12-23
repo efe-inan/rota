@@ -38,7 +38,7 @@ export function DemoLoginButton({
 
   const styles =
     variant === 'primary'
-      ? 'bg-[var(--ink)] text-white hover:bg-[#27272a]'
+      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover)]'
       : 'border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-muted)]';
 
   return (

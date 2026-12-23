@@ -159,7 +159,7 @@ export function WorkspaceSettings({
               disabled={!isAdmin}
               value={wsName}
               onChange={(e) => setWsName(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-sm disabled:bg-[var(--surface-muted)]"
+              className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--ink)] disabled:bg-[var(--surface-muted)]"
             />
           </div>
           <div>
@@ -172,7 +172,7 @@ export function WorkspaceSettings({
               disabled={!isAdmin}
               value={projName}
               onChange={(e) => setProjName(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-sm disabled:bg-[var(--surface-muted)]"
+              className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--ink)] disabled:bg-[var(--surface-muted)]"
             />
           </div>
         </div>
@@ -188,7 +188,7 @@ export function WorkspaceSettings({
               disabled={!isAdmin || workspace.is_demo}
               value={projSlug}
               onChange={(e) => setProjSlug(e.target.value)}
-              className="w-full bg-white px-2.5 py-2 font-mono text-sm disabled:bg-[var(--surface-muted)]"
+              className="w-full bg-[var(--input-bg)] px-2.5 py-2 font-mono text-sm text-[var(--ink)] disabled:bg-[var(--surface-muted)]"
             />
           </div>
         </div>
@@ -197,7 +197,7 @@ export function WorkspaceSettings({
             <button
               type="submit"
               disabled={savingGeneral}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ink)] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#27272a] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--btn-primary-bg)] px-3.5 py-2 text-xs font-medium text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover)] disabled:opacity-60 cursor-pointer"
             >
               {savingGeneral ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               {dict.common.save}
@@ -228,7 +228,7 @@ export function WorkspaceSettings({
                   aria-label={`Role for ${m.full_name || m.user_id}`}
                   value={m.role}
                   onChange={(e) => void handleRoleChange(m.user_id, e.target.value as WorkspaceRole)}
-                  className="rounded-md border border-[var(--border-strong)] bg-white px-2.5 py-1 text-xs font-medium"
+                  className="rounded-md border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 py-1 text-xs font-medium text-[var(--ink)]"
                 >
                   <option value="owner">{dict.role.owner}</option>
                   <option value="admin">{dict.role.admin}</option>
@@ -253,7 +253,7 @@ export function WorkspaceSettings({
                 aria-label={dict.settings.inviteRole}
                 value={inviteRole}
                 onChange={(e) => setInviteRole(e.target.value as 'admin' | 'member')}
-                className="rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs font-medium"
+                className="rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-2 text-xs font-medium text-[var(--ink)]"
               >
                 <option value="member">{dict.role.member}</option>
                 <option value="admin">{dict.role.admin}</option>
@@ -270,16 +270,16 @@ export function WorkspaceSettings({
             </div>
 
             {generatedUrl ? (
-              <div className="rounded-lg border border-blue-200 bg-[var(--accent-soft)] p-3 space-y-1.5">
-                <p className="text-xs text-blue-900">{dict.settings.inviteCreatedHint}</p>
+              <div className="rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] p-3 space-y-1.5">
+                <p className="text-xs text-[var(--accent-ink)]">{dict.settings.inviteCreatedHint}</p>
                 <div className="flex items-center gap-2">
-                  <code className="flex-1 truncate rounded border border-blue-200 bg-white px-2.5 py-1.5 font-mono text-xs text-[var(--ink)]">
+                  <code className="flex-1 truncate rounded border border-[var(--accent-border)] bg-[var(--input-bg)] px-2.5 py-1.5 font-mono text-xs text-[var(--ink)]">
                     {generatedUrl}
                   </code>
                   <button
                     type="button"
                     onClick={() => void copyUrl()}
-                    className="inline-flex items-center gap-1 rounded-md border border-blue-300 bg-white px-2.5 py-1.5 text-xs font-medium text-blue-900 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--accent-border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--accent-ink)] cursor-pointer"
                   >
                     {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                     {copied ? dict.common.copied : dict.common.copy}
@@ -326,15 +326,15 @@ export function WorkspaceSettings({
       </section>
 
       {/* Danger zone */}
-      <section className="rounded-xl border border-red-200 bg-[var(--danger-soft)]/40 p-5 space-y-3">
+      <section className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)]/50 p-5 space-y-3">
         <h2 className="text-sm font-semibold text-[var(--danger)]">
           {dict.settings.dangerHeading}
         </h2>
         {workspace.is_demo ? (
-          <p className="text-xs text-red-900">{dict.settings.dangerDemoNotice}</p>
+          <p className="text-xs text-[var(--danger-ink)]">{dict.settings.dangerDemoNotice}</p>
         ) : isOwner ? (
           <div className="space-y-3">
-            <p className="text-xs text-red-900">{dict.settings.dangerDeleteHint}</p>
+            <p className="text-xs text-[var(--danger-ink)]">{dict.settings.dangerDeleteHint}</p>
             <div className="flex flex-wrap items-center gap-2">
               <input
                 type="text"
@@ -342,13 +342,13 @@ export function WorkspaceSettings({
                 onChange={(e) => setConfirmSlug(e.target.value)}
                 placeholder={workspace.slug}
                 aria-label={dict.settings.deleteWorkspaceConfirm}
-                className="rounded-lg border border-red-300 bg-white px-3 py-1.5 font-mono text-xs"
+                className="rounded-lg border border-[var(--danger-border)] bg-[var(--input-bg)] px-3 py-1.5 font-mono text-xs text-[var(--ink)]"
               />
               <button
                 type="button"
                 disabled={deleting || confirmSlug.trim() !== workspace.slug}
                 onClick={() => void handleDeleteWorkspace()}
-                className="rounded-lg bg-[var(--danger)] px-3.5 py-1.5 text-xs font-medium text-white disabled:opacity-50 cursor-pointer"
+                className="rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-medium text-white disabled:opacity-50 cursor-pointer hover:bg-red-700"
               >
                 {dict.settings.deleteWorkspaceButton}
               </button>
@@ -364,8 +364,8 @@ export function WorkspaceSettings({
           role="status"
           className={`fixed right-5 bottom-5 z-50 rounded-lg border px-4 py-2.5 text-xs font-medium shadow-lg ${
             toast.kind === 'ok'
-              ? 'border-emerald-200 bg-[var(--success-soft)] text-[var(--success)]'
-              : 'border-red-200 bg-[var(--danger-soft)] text-[var(--danger)]'
+              ? 'border-[var(--success-border)] bg-[var(--success-soft)] text-[var(--success)]'
+              : 'border-[var(--danger-border)] bg-[var(--danger-soft)] text-[var(--danger)]'
           }`}
         >
           {toast.text}

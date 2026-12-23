@@ -6,7 +6,13 @@ export function LogoMark({ className = 'h-6 w-6' }: { className?: string }) {
       aria-hidden="true"
       className={className}
     >
-      <rect width="24" height="24" rx="6" fill="#111113" />
+      <rect
+        width="24"
+        height="24"
+        rx="6"
+        className="fill-[#111113] dark:fill-[#1f1f24] stroke-transparent dark:stroke-[#3a3a42]"
+        strokeWidth="1"
+      />
       <path
         d="M6.5 16.5L10.5 12.5L13.5 14.5L17.5 8.5"
         stroke="#ffffff"

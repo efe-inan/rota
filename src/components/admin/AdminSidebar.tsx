@@ -22,6 +22,7 @@ import {
 import { useI18n } from '@/i18n/provider';
 import { LogoMark } from '@/components/shared/LogoMark';
 import { LocaleToggle } from '@/components/shared/LocaleToggle';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { CommandPalette, type PaletteFeedbackItem } from './CommandPalette';
 import type { WorkspaceSummary } from '@/lib/workspace/context';
 
@@ -83,7 +84,7 @@ export function AdminSidebar({
           <button
             type="button"
             onClick={() => setSwitcherOpen((prev) => !prev)}
-            className="flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-white px-2.5 py-2 text-left hover:bg-[var(--surface-muted)] cursor-pointer"
+            className="flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-left hover:bg-[var(--surface-muted)] cursor-pointer"
             aria-label={dict.nav.workspaceSwitcher}
           >
             <span className="flex min-w-0 items-center gap-2">
@@ -96,7 +97,7 @@ export function AdminSidebar({
           </button>
 
           {switcherOpen ? (
-            <div className="absolute left-0 right-0 z-30 mt-1.5 rounded-lg border border-[var(--border-strong)] bg-white p-1 shadow-lg">
+            <div className="absolute left-0 right-0 z-30 mt-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-1 shadow-lg">
               {workspaces.map((ws) => (
                 <Link
                   key={ws.id}
@@ -137,7 +138,7 @@ export function AdminSidebar({
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          className="flex w-full items-center justify-between rounded-lg border border-[var(--border)] bg-white px-2.5 py-1.5 text-xs text-[var(--ink-muted)] hover:border-[var(--border-strong)] cursor-pointer"
+          className="flex w-full items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--ink-muted)] hover:border-[var(--border-strong)] cursor-pointer"
         >
           <span className="flex items-center gap-2">
             <Search className="h-3.5 w-3.5" />
@@ -160,7 +161,7 @@ export function AdminSidebar({
                 onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
                   active
-                    ? 'bg-[var(--ink)] text-white'
+                    ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)]'
                     : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]'
                 }`}
               >
@@ -192,8 +193,11 @@ export function AdminSidebar({
       </div>
 
       <div className="space-y-3 border-t border-[var(--border)] pt-3">
-        <div className="flex items-center justify-between px-1">
-          <LocaleToggle />
+        <div className="flex items-center justify-between gap-1.5 px-1">
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle />
+            <LocaleToggle />
+          </div>
           <span className="rounded-md bg-[var(--surface-muted)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
             {dict.role[workspace.role]}
           </span>

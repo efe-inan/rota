@@ -28,6 +28,9 @@ export interface Dictionary {
     languageLabel: string;
     switchToEn: string;
     switchToTr: string;
+    themeLabel: string;
+    switchToDark: string;
+    switchToLight: string;
     signIn: string;
     signUp: string;
     signOut: string;
@@ -125,6 +128,8 @@ export interface Dictionary {
     previewWidgetTag: string;
     footerNote: string;
     builtBy: string;
+    portfolioLink: string;
+    githubLink: string;
   };
   auth: {
     loginTitle: string;
@@ -359,6 +364,7 @@ export interface Dictionary {
     actionsGroup: string;
     noResults: string;
     toggleLanguage: string;
+    toggleTheme: string;
     goPortal: string;
     goPlayground: string;
   };

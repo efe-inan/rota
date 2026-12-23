@@ -9,7 +9,7 @@ export function LocaleToggle({ className = '' }: { className?: string }) {
   const btnClass = (target: Locale) =>
     `px-2 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
       locale === target
-        ? 'bg-[var(--ink)] text-white'
+        ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)]'
         : 'text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:bg-[var(--surface-muted)]'
     }`;
 

@@ -81,7 +81,7 @@ export function WidgetStudio({
         </div>
         <Link
           href="/playground"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)]"
         >
           <FlaskConical className="h-3.5 w-3.5" />
           {dict.widgetStudio.openPlayground}
@@ -107,14 +107,14 @@ export function WidgetStudio({
                   disabled={!canManage}
                   value={accentColor}
                   onChange={(e) => setAccentColor(e.target.value)}
-                  className="h-9 w-10 rounded border border-[var(--border-strong)] bg-white p-0.5"
+                  className="h-9 w-10 rounded border border-[var(--border-strong)] bg-[var(--input-bg)] p-0.5"
                 />
                 <input
                   type="text"
                   disabled={!canManage}
                   value={accentColor}
                   onChange={(e) => setAccentColor(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-1.5 font-mono text-xs"
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 py-1.5 font-mono text-xs text-[var(--ink)]"
                 />
               </div>
             </div>
@@ -128,7 +128,7 @@ export function WidgetStudio({
                 disabled={!canManage}
                 value={position}
                 onChange={(e) => setPosition(e.target.value as 'bottom-right' | 'bottom-left')}
-                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-2 text-sm"
+                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 py-2 text-sm text-[var(--ink)]"
               >
                 <option value="bottom-right">{dict.widgetStudio.positionRight}</option>
                 <option value="bottom-left">{dict.widgetStudio.positionLeft}</option>
@@ -144,7 +144,7 @@ export function WidgetStudio({
                 disabled={!canManage}
                 value={defaultLang}
                 onChange={(e) => setDefaultLang(e.target.value as 'en' | 'tr' | 'auto')}
-                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-2 text-sm"
+                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 py-2 text-sm text-[var(--ink)]"
               >
                 <option value="auto">{dict.widgetStudio.langAuto}</option>
                 <option value="en">English (en)</option>
@@ -161,7 +161,7 @@ export function WidgetStudio({
                 disabled={!canManage}
                 value={theme}
                 onChange={(e) => setTheme(e.target.value as 'light' | 'dark' | 'auto')}
-                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-2 text-sm"
+                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-2.5 py-2 text-sm text-[var(--ink)]"
               >
                 <option value="light">{dict.widgetStudio.themeLight}</option>
                 <option value="dark">{dict.widgetStudio.themeDark}</option>
@@ -181,7 +181,7 @@ export function WidgetStudio({
               value={originsText}
               onChange={(e) => setOriginsText(e.target.value)}
               placeholder={dict.widgetStudio.allowedOriginsPlaceholder}
-              className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 font-mono text-xs"
+              className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input-bg)] px-3 py-2 font-mono text-xs text-[var(--ink)]"
             />
             <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
               {dict.widgetStudio.allowedOriginsHint}
@@ -192,7 +192,7 @@ export function WidgetStudio({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ink)] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#27272a] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--btn-primary-bg)] px-3.5 py-2 text-xs font-medium text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover)] disabled:opacity-60 cursor-pointer"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               {dict.common.save}
@@ -284,8 +284,8 @@ export function WidgetStudio({
           role="status"
           className={`fixed right-5 bottom-5 z-50 rounded-lg border px-4 py-2.5 text-xs font-medium shadow-lg ${
             toast.kind === 'ok'
-              ? 'border-emerald-200 bg-[var(--success-soft)] text-[var(--success)]'
-              : 'border-red-200 bg-[var(--danger-soft)] text-[var(--danger)]'
+              ? 'border-[var(--success-border)] bg-[var(--success-soft)] text-[var(--success)]'
+              : 'border-[var(--danger-border)] bg-[var(--danger-soft)] text-[var(--danger)]'
           }`}
         >
           {toast.text}
