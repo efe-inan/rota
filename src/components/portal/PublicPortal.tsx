@@ -376,7 +376,7 @@ export function PublicPortal({
                           type="button"
                           onClick={() => void toggleVote(item.id)}
                           aria-pressed={isVoted}
-                          aria-label={`${isVoted ? dict.portal.upvoted : dict.portal.upvote}: ${item.title}`}
+                          aria-label={`${item.vote_count} — ${isVoted ? dict.portal.upvoted : dict.portal.upvote}: ${item.title}`}
                           className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg border transition-colors cursor-pointer ${
                             isVoted
                               ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
@@ -535,7 +535,7 @@ export function PublicPortal({
                               type="button"
                               onClick={() => void toggleVote(item.id)}
                               aria-pressed={isVoted}
-                              aria-label={`${isVoted ? dict.portal.upvoted : dict.portal.upvote}: ${item.title}`}
+                              aria-label={`${item.vote_count} — ${isVoted ? dict.portal.upvoted : dict.portal.upvote}: ${item.title}`}
                               className={`flex shrink-0 items-center gap-0.5 rounded border px-1.5 py-1 text-xs font-semibold tabular-nums cursor-pointer ${
                                 isVoted
                                   ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
