@@ -6,21 +6,25 @@ export function LogoMark({ className = 'h-6 w-6' }: { className?: string }) {
       aria-hidden="true"
       className={className}
     >
+      {/* Left vertical stem (main rail) */}
       <rect
-        width="24"
-        height="24"
-        rx="6"
-        className="fill-[#111113] dark:fill-[#1f1f24] stroke-transparent dark:stroke-[#3a3a42]"
-        strokeWidth="1"
+        x="3.5"
+        y="3"
+        width="3.8"
+        height="18"
+        rx="0.7"
+        className="fill-[var(--ink)]"
       />
+      {/* Upper bowl loop */}
       <path
-        d="M6.5 16.5L10.5 12.5L13.5 14.5L17.5 8.5"
-        stroke="#ffffff"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d="M9.1 3H14.8C18.06 3 20.6 5.48 20.6 8.58C20.6 11.68 18.06 14.15 14.8 14.15H9.1V10.58H14.5C15.72 10.58 16.72 9.68 16.72 8.58C16.72 7.48 15.72 6.58 14.5 6.58H9.1V3Z"
+        className="fill-[var(--ink)]"
       />
-      <circle cx="17.5" cy="8.5" r="2" fill="#3b82f6" />
+      {/* Forward-branching route leg */}
+      <path
+        d="M9.3 15.45H14.55L20.5 21H15.1L9.3 15.45Z"
+        className="fill-[#2563eb] dark:fill-[#3b82f6]"
+      />
     </svg>
   );
 }
